@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module II — Advanced Prompting Techniques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #18181f;
+  --bg4: #1f1f28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0eee8;
+  --text2: #a09e9a;
+  --text3: #6a6866;
+  --accent1: #c8b4ff;
+  --accent1d: #7c5cbf;
+  --accent1bg: rgba(200,180,255,0.08);
+  --accent2: #7fffd4;
+  --accent2d: #2a8a6f;
+  --accent2bg: rgba(127,255,212,0.07);
+  --accent3: #ffb347;
+  --accent3bg: rgba(255,179,71,0.07);
+  --accent4: #ff8fa3;
+  --accent4bg: rgba(255,143,163,0.07);
+  --accent5: #74c0fc;
+  --accent5bg: rgba(116,192,252,0.07);
+  --green: #a9e34b;
+  --green-bg: rgba(169,227,75,0.07);
+  --red: #ff6b6b;
+  --mono: 'JetBrains Mono', monospace;
+  --display: 'DM Serif Display', serif;
+  --body: 'Instrument Sans', sans-serif;
+  --head: 'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+
+/* ─── NOISE TEXTURE OVERLAY ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ─── LAYOUT ─── */
+.container { max-width: 960px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1; }
+
+/* ─── HERO ─── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 80px 0 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(200,180,255,0.12) 0%, transparent 70%);
+  top: -100px; right: -100px;
+  pointer-events: none;
+  animation: pulse 6s ease-in-out infinite;
+}
+.hero-glow2 {
+  position: absolute;
+  width: 400px; height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(127,255,212,0.08) 0%, transparent 70%);
+  bottom: 0; left: -100px;
+  pointer-events: none;
+  animation: pulse 8s ease-in-out infinite reverse;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.7; }
+}
+
+.module-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent1bg);
+  border: 1px solid rgba(200,180,255,0.2);
+  color: var(--accent1);
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  border-radius: 100px;
+  margin-bottom: 28px;
+  animation: fadeUp 0.6s ease both;
+}
+.module-tag::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent1);
+  animation: blink 1.5s ease infinite;
+}
+@keyframes blink { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+
+.hero-title {
+  font-family: var(--display);
+  font-size: clamp(42px, 6vw, 72px);
+  line-height: 1.05;
+  color: var(--text);
+  margin-bottom: 12px;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+.hero-title em {
+  font-style: italic;
+  color: var(--accent1);
+}
+
+.hero-subtitle {
+  font-family: var(--head);
+  font-size: 15px;
+  color: var(--text2);
+  margin-bottom: 40px;
+  animation: fadeUp 0.6s 0.2s ease both;
+}
+
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  animation: fadeUp 0.6s 0.3s ease both;
+}
+.stat {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 20px;
+  text-align: center;
+  min-width: 120px;
+}
+.stat-val {
+  font-family: var(--head);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-lbl { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+
+.hero-toc {
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  animation: fadeUp 0.6s 0.4s ease both;
+}
+.toc-item {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  text-decoration: none;
+  color: var(--text2);
+  font-size: 13px;
+  font-family: var(--head);
+  font-weight: 500;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toc-item:hover {
+  background: var(--bg4);
+  border-color: var(--border2);
+  color: var(--text);
+  transform: translateY(-2px);
+}
+.toc-num {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── SECTIONS ─── */
+.section {
+  padding: 80px 0;
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.section.visible { opacity: 1; transform: translateY(0); }
+
+.sec-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.sec-num-badge {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sec-label {
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+.sec-title {
+  font-family: var(--display);
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.15;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.sec-intro {
+  font-size: 16px;
+  color: var(--text2);
+  line-height: 1.8;
+  max-width: 700px;
+  margin-bottom: 40px;
+  padding-left: 20px;
+  border-left: 2px solid var(--border2);
+}
+
+/* ─── DEFINITION BOX ─── */
+.def-box {
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 28px;
+  border: 1px solid;
+  position: relative;
+  overflow: hidden;
+}
+.def-box::before {
+  content: '❝';
+  font-family: var(--display);
+  font-size: 80px;
+  position: absolute;
+  top: -10px; right: 20px;
+  opacity: 0.06;
+  line-height: 1;
+  pointer-events: none;
+}
+.def-label {
+  font-family: var(--head);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.def-text { font-size: 15px; line-height: 1.75; color: var(--text); }
+.def-text strong { font-weight: 600; }
+
+.def-purple { background: var(--accent1bg); border-color: rgba(200,180,255,0.2); }
+.def-purple .def-label { color: var(--accent1); }
+.def-teal { background: var(--accent2bg); border-color: rgba(127,255,212,0.15); }
+.def-teal .def-label { color: var(--accent2); }
+.def-orange { background: var(--accent3bg); border-color: rgba(255,179,71,0.15); }
+.def-orange .def-label { color: var(--accent3); }
+.def-blue { background: var(--accent5bg); border-color: rgba(116,192,252,0.15); }
+.def-blue .def-label { color: var(--accent5); }
+.def-green { background: var(--green-bg); border-color: rgba(169,227,75,0.15); }
+.def-green .def-label { color: var(--green); }
+.def-pink { background: var(--accent4bg); border-color: rgba(255,143,163,0.15); }
+.def-pink .def-label { color: var(--accent4); }
+
+/* ─── SUBSECTION HEADING ─── */
+.sub-heading {
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 36px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sub-heading::before {
+  content: '';
+  width: 4px; height: 18px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.sub-h-purple::before { background: var(--accent1); }
+.sub-h-teal::before { background: var(--accent2); }
+.sub-h-orange::before { background: var(--accent3); }
+.sub-h-blue::before { background: var(--accent5); }
+.sub-h-green::before { background: var(--green); }
+.sub-h-pink::before { background: var(--accent4); }
+
+/* ─── PROSE ─── */
+.prose { font-size: 15px; color: var(--text2); line-height: 1.8; margin-bottom: 16px; }
+.prose strong { color: var(--text); font-weight: 600; }
+.prose em { color: var(--accent1); font-style: italic; }
+
+/* ─── CARDS GRID ─── */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 28px; }
+
+.card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+}
+.card:hover {
+  border-color: var(--border2);
+  transform: translateY(-3px);
+  background: var(--bg4);
+}
+.card-icon {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.card-title {
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.card-body { font-size: 13px; color: var(--text2); line-height: 1.65; }
+
+/* ─── CODE / EXAMPLE BOX ─── */
+.eg-wrap { border-radius: 14px; overflow: hidden; margin-bottom: 24px; border: 1px solid var(--border); }
+.eg-head {
+  background: var(--bg4);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.eg-dots { display: flex; gap: 5px; }
+.eg-dot { width: 10px; height: 10px; border-radius: 50%; }
+.eg-head-title {
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-left: 4px;
+}
+.eg-body {
+  background: var(--bg2);
+  padding: 20px 22px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--text2);
+}
+.eg-body .hl-u { color: #74c0fc; }
+.eg-body .hl-a { color: #a9e34b; }
+.eg-body .hl-s { color: var(--accent1); font-weight: 500; }
+.eg-body .hl-o { color: var(--accent3); }
+.eg-body .hl-c { color: var(--text3); }
+.eg-body .hl-k { color: var(--accent4); }
+
+/* ─── FLOW DIAGRAM ─── */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 20px 0 28px;
+}
+.flow-step {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-family: var(--head);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.flow-step.colored { border-color: rgba(200,180,255,0.35); color: var(--accent1); background: var(--accent1bg); }
+.flow-step.colored-teal { border-color: rgba(127,255,212,0.3); color: var(--accent2); background: var(--accent2bg); }
+.flow-step.colored-orange { border-color: rgba(255,179,71,0.3); color: var(--accent3); background: var(--accent3bg); }
+.flow-arrow { color: var(--text3); font-size: 18px; line-height: 1; }
+
+/* ─── TABLE ─── */
+.tbl-wrap { overflow-x: auto; margin-bottom: 28px; border-radius: 12px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th {
+  background: var(--bg4);
+  padding: 12px 16px;
+  text-align: left;
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text2);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border2);
+}
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+  vertical-align: top;
+  line-height: 1.6;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg3); }
+td strong { color: var(--text); font-weight: 600; }
+
+/* ─── BADGE ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-family: var(--head);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.b-purple { background: rgba(200,180,255,0.15); color: var(--accent1); }
+.b-teal { background: rgba(127,255,212,0.12); color: var(--accent2); }
+.b-orange { background: rgba(255,179,71,0.12); color: var(--accent3); }
+.b-blue { background: rgba(116,192,252,0.12); color: var(--accent5); }
+.b-green { background: rgba(169,227,75,0.12); color: var(--green); }
+.b-pink { background: rgba(255,143,163,0.12); color: var(--accent4); }
+
+/* ─── CALLOUT BOXES ─── */
+.tip, .warn, .insight {
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border: 1px solid;
+}
+.tip { background: rgba(200,180,255,0.07); border-color: rgba(200,180,255,0.2); color: var(--accent1); }
+.tip .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.warn { background: rgba(255,179,71,0.07); border-color: rgba(255,179,71,0.2); color: var(--accent3); }
+.insight { background: rgba(127,255,212,0.07); border-color: rgba(127,255,212,0.15); color: var(--accent2); }
+.callout-text { color: var(--text); }
+.callout-text strong { color: inherit; font-weight: 600; }
+
+/* ─── CHAIN VISUAL ─── */
+.chain-visual { display: flex; flex-direction: column; gap: 0; margin-bottom: 28px; }
+.chain-node {
+  border-radius: 12px;
+  padding: 16px 20px;
+  border: 1px solid;
+  font-size: 14px;
+  line-height: 1.6;
+  position: relative;
+}
+.chain-node strong { font-family: var(--head); font-size: 12px; font-weight: 700; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+.chain-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+  gap: 6px;
+}
+.chain-connector-line { width: 1px; height: 20px; background: var(--border2); }
+.chain-connector-label { font-size: 11px; color: var(--text3); font-family: var(--head); letter-spacing: 0.5px; }
+
+/* ─── METRIC GRID ─── */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.metric {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+.metric-val { font-family: var(--head); font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; margin-bottom: 6px; }
+.metric-lbl { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+
+/* ─── COMPARISON TABLE SPECIAL ─── */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+.compare-col { background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.compare-col.featured { border-color: rgba(200,180,255,0.25); }
+.compare-title { font-family: var(--head); font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.compare-item { font-size: 13px; color: var(--text2); line-height: 1.6; padding: 7px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+.compare-item:last-child { border-bottom: none; }
+.ci-label { font-family: var(--head); font-size: 11px; font-weight: 600; color: var(--text3); width: 80px; flex-shrink: 0; padding-top: 1px; }
+
+/* ─── REVISION SECTION ─── */
+.revision-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.rev-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  transition: all 0.2s;
+}
+.rev-card:hover { border-color: var(--border2); background: var(--bg4); }
+.rev-topic { font-family: var(--head); font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.rev-idea { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 10px; }
+.rev-terms { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* ─── FOOTER ─── */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 60px 0 80px;
+  text-align: center;
+}
+.footer-title {
+  font-family: var(--display);
+  font-size: 32px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.footer-sub { font-size: 14px; color: var(--text3); margin-bottom: 32px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+/* ─── BACK TO TOP ─── */
+.back-top {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  width: 44px; height: 44px;
+  background: var(--bg4);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 18px;
+  color: var(--text2);
+  text-decoration: none;
+  z-index: 100;
+  transition: all 0.2s;
+  opacity: 0;
+  transform: translateY(10px);
+}
+.back-top.show { opacity: 1; transform: translateY(0); }
+.back-top:hover { background: var(--bg3); color: var(--text); border-color: var(--accent1); }
+
+/* ─── DIVIDER ─── */
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+/* ─── STICKY NAV ─── */
+.sticky-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(10,10,15,0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.nav-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.nav-brand {
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text3);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nav-links { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-link {
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text3);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.nav-link:hover { background: var(--bg3); color: var(--text); }
+
+/* ─── PROGRESS BAR ─── */
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  z-index: 200;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+/* ─── SECTION COLORS ─── */
+.s1 .sec-num-badge { background: rgba(200,180,255,0.15); color: var(--accent1); }
+.s2 .sec-num-badge { background: rgba(127,255,212,0.12); color: var(--accent2); }
+.s3 .sec-num-badge { background: rgba(255,179,71,0.12); color: var(--accent3); }
+.s4 .sec-num-badge { background: rgba(116,192,252,0.12); color: var(--accent5); }
+.s5 .sec-num-badge { background: rgba(169,227,75,0.12); color: var(--green); }
+
+@media (max-width: 600px) {
+  .container { padding: 0 20px; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .hero-stats { gap: 8px; }
+  .stat { min-width: 100px; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progress"></div>
+
+<nav class="sticky-nav">
+  <div class="nav-inner">
+    <span class="nav-brand">Module II</span>
+    <div class="nav-links">
+      <a href="#s1" class="nav-link">Contextual</a>
+      <a href="#s2" class="nav-link">Dynamic</a>
+      <a href="#s3" class="nav-link">Multimodal</a>
+      <a href="#s4" class="nav-link">Chaining</a>
+      <a href="#s5" class="nav-link">Evaluation</a>
+      <a href="#revision" class="nav-link">Revision</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="container">
+    <div class="module-tag">Advanced Prompting Techniques</div>
+    <h1 class="hero-title">Module <em>II</em> —<br>Prompting at Scale</h1>
+    <p class="hero-subtitle">Complete study notes · University + Industry Ready · All topics covered</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-val">5</div><div class="stat-lbl">Topics</div></div>
+      <div class="stat"><div class="stat-val">8</div><div class="stat-lbl">Lecture hrs</div></div>
+      <div class="stat"><div class="stat-val">30+</div><div class="stat-lbl">Examples</div></div>
+      <div class="stat"><div class="stat-val">15+</div><div class="stat-lbl">Definitions</div></div>
+    </div>
+    <div class="hero-toc">
+      <a href="#s1" class="toc-item"><div class="toc-num" style="background:rgba(200,180,255,0.15);color:var(--accent1)">01</div>Contextual Prompts</a>
+      <a href="#s2" class="toc-item"><div class="toc-num" style="background:rgba(127,255,212,0.12);color:var(--accent2)">02</div>Dynamic &amp; Adaptive</a>
+      <a href="#s3" class="toc-item"><div class="toc-num" style="background:rgba(255,179,71,0.12);color:var(--accent3)">03</div>Multimodal Prompts</a>
+      <a href="#s4" class="toc-item"><div class="toc-num" style="background:rgba(116,192,252,0.12);color:var(--accent5)">04</div>Prompt Chaining</a>
+      <a href="#s5" class="toc-item"><div class="toc-num" style="background:rgba(169,227,75,0.12);color:var(--green)">05</div>Evaluation &amp; Iteration</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 1 — CONTEXTUAL PROMPTS
+═══════════════════════════════════════════ -->
+<section class="section s1" id="s1">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge">01</div>
+      <span class="sec-label">Topic One</span>
+    </div>
+    <h2 class="sec-title">Contextual Prompts</h2>
+    <p class="sec-intro">Prompts don't exist in isolation. Contextual prompting is about using all available information — history, topic, and intent — to craft responses that feel coherent, intelligent, and genuinely useful across a conversation.</p>
+
+    <div class="def-box def-purple">
+      <div class="def-label">Core Definition</div>
+      <div class="def-text">A <strong>contextual prompt</strong> is a prompt enriched with prior conversation history, domain-specific knowledge, and inferred user intent so that the model's response is coherent, relevant, and progressively refined — rather than treating each query as isolated and stateless.</div>
+    </div>
+
+    <div class="sub-heading sub-h-purple">1.1 — Incorporating Conversation History</div>
+    <p class="prose">Large language models are stateless by default — they have no memory between API calls. Maintaining context requires <strong>explicitly passing prior turns</strong> (the conversation history) as part of each new prompt. This is managed through what's called the <em>context window</em>, the total amount of text the model can process at once.</p>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Why history matters in multi-turn dialogue</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-s">// Turn 1</span><br>
+<span class="hl-u">User:</span>  "Explain gradient descent."<br>
+<span class="hl-a">AI:</span>    "Gradient descent is an optimization algorithm used to minimize a loss<br>
+        function by iteratively moving in the direction of steepest descent..."<br><br>
+<span class="hl-s">// Turn 2 — WITHOUT history injected</span><br>
+<span class="hl-u">User:</span>  "Give me a Python example of it."<br>
+<span class="hl-k">AI:</span>    "Could you clarify what you'd like a Python example of?"  ← <span class="hl-c">❌ context lost</span><br><br>
+<span class="hl-s">// Turn 2 — WITH history injected into prompt</span><br>
+<span class="hl-u">User:</span>  "Give me a Python example of it."<br>
+<span class="hl-a">AI:</span>    "Here's a Python implementation of gradient descent..."  ← <span class="hl-c">✅ coherent</span>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-purple">1.2 — Context Window Management</div>
+    <p class="prose">As conversations grow long, history can exceed the model's context window limit. Strategies to handle this include <strong>sliding window</strong> (keep only the last N turns), <strong>summarization</strong> (compress old turns into a summary), and <strong>retrieval augmentation</strong> (retrieve only relevant past content via embeddings).</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Strategy</th><th>How it works</th><th>Best for</th><th>Drawback</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Full history</strong></td><td>Pass every prior turn verbatim</td><td>Short conversations</td><td>Hits token limit fast</td></tr>
+          <tr><td><strong>Sliding window</strong></td><td>Keep last N turns only</td><td>Chatbots, assistants</td><td>Early context lost</td></tr>
+          <tr><td><strong>Summarization</strong></td><td>Compress old turns into a paragraph</td><td>Long research sessions</td><td>Nuance may be lost</td></tr>
+          <tr><td><strong>RAG retrieval</strong></td><td>Embed history; retrieve relevant chunks</td><td>Knowledge-intensive apps</td><td>Retrieval latency, complexity</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sub-heading sub-h-purple">1.3 — Topic Adaptation</div>
+    <p class="prose">An intelligent prompt system detects the user's expertise level and domain from conversational signals, then adjusts vocabulary, depth, and tone accordingly. This is called <strong>adaptive topic handling</strong>.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.12);">🎓</div>
+        <div class="card-title">Novice User</div>
+        <div class="card-body">Use analogies and simple language. Avoid jargon. Detect signals: "I'm new to this," simple vocabulary, fundamental questions. Example: explain neural networks as "pattern-matching brains."</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(169,227,75,0.1);">💻</div>
+        <div class="card-title">Expert User</div>
+        <div class="card-body">Use technical terminology, skip fundamentals, reference papers or tools. Detected when user uses domain vocabulary, mentions frameworks, or references prior implementations.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(200,180,255,0.1);">📈</div>
+        <div class="card-title">Progressive Adaptation</div>
+        <div class="card-body">Start accessible and increase complexity as the user demonstrates understanding in follow-up questions. Recalibrate when user shows confusion or asks for clarification.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-purple">1.4 — Refining User Intent</div>
+    <p class="prose">Users state <em>what</em> they want but not always <em>why</em>. Intent refinement bridges the gap between literal request and underlying goal using the <strong>Intent Ladder</strong>:</p>
+
+    <div class="def-box def-teal">
+      <div class="def-label">Technique — The Intent Ladder</div>
+      <div class="def-text">
+        Ask three questions:<br><br>
+        <strong>Layer 1 — Literal:</strong> What does the user explicitly say? ("Fix my code")<br>
+        <strong>Layer 2 — Desired outcome:</strong> What do they actually want? (Working, error-free code)<br>
+        <strong>Layer 3 — Ultimate goal:</strong> What is the larger objective? (Ship a feature by deadline)<br><br>
+        Prompts aimed at Layer 3 produce more genuinely useful responses than prompts targeting only Layer 1.
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <div class="callout-text"><strong>Exam tip:</strong> Questions on contextual prompts commonly test your ability to identify which parts of conversation history should be <em>retained</em>, <em>compressed</em>, or <em>discarded</em> to keep responses coherent without exhausting the context window.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 2 — DYNAMIC / ADAPTIVE / CONDITIONAL
+═══════════════════════════════════════════ -->
+<section class="section s2" id="s2">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge">02</div>
+      <span class="sec-label">Topic Two</span>
+    </div>
+    <h2 class="sec-title">Dynamic, Adaptive &amp; Conditional Prompts</h2>
+    <p class="sec-intro">These three prompt types represent the transition from static instructions to intelligent, responsive systems — prompts that behave differently based on data, outputs, and logical conditions.</p>
+
+    <div class="def-box def-teal">
+      <div class="def-label">Three Core Definitions</div>
+      <div class="def-text">
+        <strong>Dynamic prompt:</strong> A prompt whose content changes at runtime based on variables, user data, or live inputs injected into a template.<br><br>
+        <strong>Adaptive prompt:</strong> A prompt that observes model output and modifies subsequent prompts to steer the conversation toward a goal — creating a feedback loop.<br><br>
+        <strong>Conditional prompt:</strong> A prompt containing logical branches — different instructions execute depending on conditions detected in user input, model output, or application state.
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-teal">2.1 — Dynamic Prompts</div>
+    <p class="prose">Instead of hardcoding context, dynamic prompts use <strong>template placeholders</strong> that are filled programmatically at runtime with real user data, system state, or external API responses.</p>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Dynamic prompt template</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-s">// Template (stored in code)</span><br>
+<span class="hl-o">"You are assisting {user_name}, a {user_role} at {company}.</span><br>
+<span class="hl-o"> Today is {date}. Help them with {current_topic}.</span><br>
+<span class="hl-o"> Their expertise level is {level}. Adjust depth accordingly."</span><br><br>
+<span class="hl-s">// At runtime — injected values</span><br>
+<span class="hl-u">"You are assisting Arjun, a Backend Developer at TCS.</span><br>
+<span class="hl-u"> Today is June 4, 2026. Help them with Docker networking.</span><br>
+<span class="hl-u"> Their expertise level is intermediate. Adjust depth accordingly."</span>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(127,255,212,0.1);">📋</div>
+        <div class="card-title">When to use dynamic prompts</div>
+        <div class="card-body">Customer support (personalised per user), educational platforms (content matches student profile), enterprise tools (company data injected), dashboards (real-time metrics embedded).</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(127,255,212,0.1);">⚙️</div>
+        <div class="card-title">Implementation pattern</div>
+        <div class="card-body">Define a prompt string with <code>{placeholders}</code>, build a data dictionary at runtime, and use string interpolation or a templating engine (Jinja2, Handlebars) to produce the final prompt.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-teal">2.2 — Adaptive Prompts</div>
+    <p class="prose">Adaptive prompting introduces a <strong>feedback loop</strong>: the system evaluates the model's response against criteria and automatically adjusts the next prompt. This can correct tone, fill gaps, redirect off-topic answers, or increase specificity.</p>
+
+    <div class="flow">
+      <div class="flow-step">User Input</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Prompt Engine</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">LLM Response</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step colored">Evaluate Output</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step colored-teal">Adapt Next Prompt</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Repeat</div>
+    </div>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Adaptive correction signals</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-s">// Response evaluator checks output against rules:</span><br>
+<span class="hl-k">IF</span>   response.length &lt; 50 words<br>
+     → append: <span class="hl-o">"Expand this response with more detail and examples."</span><br><br>
+<span class="hl-k">IF</span>   sentiment == "too technical" <span class="hl-c">(detected by classifier)</span><br>
+     → append: <span class="hl-o">"Simplify the explanation for a non-technical audience."</span><br><br>
+<span class="hl-k">IF</span>   topic_drift == True<br>
+     → prepend: <span class="hl-o">"Stay focused on the original question: {original_query}"</span>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-teal">2.3 — Conditional Branching</div>
+    <p class="prose">Like <code>if-else</code> in programming applied to conversation flow. Conditions can be <strong>explicit</strong> (user selects an option) or <strong>implicit</strong> (model detects sentiment, topic shift, or intent category).</p>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Full conditional prompt branch</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-s">// Condition detection from user input</span><br>
+<span class="hl-k">IF</span>   intent == "confused" or keywords in ["don't understand", "what do you mean"]:<br>
+     → use prompt: <span class="hl-o">"Explain using a simple real-world analogy."</span><br><br>
+<span class="hl-k">ELIF</span> intent == "wants_depth" or keywords in ["technical", "deep dive", "internals"]:<br>
+     → use prompt: <span class="hl-o">"Provide a detailed technical explanation with implementation notes."</span><br><br>
+<span class="hl-k">ELIF</span> intent == "off_topic":<br>
+     → use prompt: <span class="hl-o">"Redirect: 'Let's return to [original topic]…'"</span><br><br>
+<span class="hl-k">ELSE</span>:<br>
+     → use default informative response prompt
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-teal">2.4 — Multi-turn Prompts</div>
+    <div class="def-box def-orange">
+      <div class="def-label">Definition</div>
+      <div class="def-text">A <strong>multi-turn prompt</strong> is a structured exchange across several conversation turns where each turn builds on the previous ones to accomplish a complex goal that requires back-and-forth interaction — such as tutoring, debugging assistance, or collaborative writing.</div>
+    </div>
+
+    <div class="compare-grid">
+      <div class="compare-col">
+        <div class="compare-title">⚡ Single-turn Prompt</div>
+        <div class="compare-item"><span class="ci-label">Memory</span>Stateless — no prior turns</div>
+        <div class="compare-item"><span class="ci-label">Complexity</span>Simple, self-contained queries</div>
+        <div class="compare-item"><span class="ci-label">Adapt?</span>Not possible in one shot</div>
+        <div class="compare-item"><span class="ci-label">Token cost</span>Low — only one prompt</div>
+        <div class="compare-item"><span class="ci-label">Use cases</span>Lookup, definition, translation</div>
+      </div>
+      <div class="compare-col featured">
+        <div class="compare-title" style="color:var(--accent1)">🔄 Multi-turn Prompt</div>
+        <div class="compare-item"><span class="ci-label">Memory</span>History passed in context</div>
+        <div class="compare-item"><span class="ci-label">Complexity</span>Complex, evolving goals</div>
+        <div class="compare-item"><span class="ci-label">Adapt?</span>Yes — each turn can refine</div>
+        <div class="compare-item"><span class="ci-label">Token cost</span>High — history grows per turn</div>
+        <div class="compare-item"><span class="ci-label">Use cases</span>Tutoring, interviews, debugging</div>
+      </div>
+    </div>
+
+    <div class="tip">
+      <span class="tip-icon">💡</span>
+      <div class="callout-text"><strong>Key distinction to memorise:</strong> Dynamic = runtime data injection. Adaptive = changes based on AI's prior output. Conditional = branches on a logical test. In real production systems, all three are often combined into a single prompt pipeline.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 3 — MULTIMODAL PROMPTS
+═══════════════════════════════════════════ -->
+<section class="section s3" id="s3">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge">03</div>
+      <span class="sec-label">Topic Three</span>
+    </div>
+    <h2 class="sec-title">Multimodal Prompts</h2>
+    <p class="sec-intro">The real world is not made of text alone. Multimodal prompting combines different data types — images, audio, video — with natural language to unlock tasks that are impossible with text alone.</p>
+
+    <div class="def-box def-orange">
+      <div class="def-label">Core Definition</div>
+      <div class="def-text">A <strong>multimodal prompt</strong> combines two or more input modalities — text, image, audio, or video — in a single prompt to provide the model with richer context and enable cross-modal understanding, reasoning, and generation that text alone cannot achieve.</div>
+    </div>
+
+    <div class="sub-heading sub-h-orange">3.1 — Modality Types & Use Cases</div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(255,179,71,0.1);">🖼️</div>
+        <div class="card-title">Text + Image</div>
+        <div class="card-body">Most widely deployed. Feed an image with text instructions. Use cases: visual QA, OCR, UI bug detection, medical image analysis, product identification, chart interpretation.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(255,179,71,0.1);">🎙️</div>
+        <div class="card-title">Text + Audio</div>
+        <div class="card-body">Transcribe speech then analyse, or respond to voice queries. Use cases: voice assistants, call centre analysis, meeting summarisers, accessibility tools, emotion detection.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(255,179,71,0.1);">📹</div>
+        <div class="card-title">Text + Video</div>
+        <div class="card-body">Analyse temporal sequences of frames with text. Use cases: sports analytics, surveillance, lecture video Q&A, content moderation, factory quality control.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(255,179,71,0.1);">📊</div>
+        <div class="card-title">Text + Data/Charts</div>
+        <div class="card-body">Pass chart images or CSVs with analytical questions. Use cases: business intelligence, financial reporting, scientific data interpretation, dashboard Q&A.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-orange">3.2 — How Multimodal Models Process Input</div>
+    <p class="prose">Multimodal models like GPT-4V, Gemini Pro Vision, and Claude 3 process different modalities through <strong>separate encoders</strong> that project inputs into a <strong>shared embedding space</strong>, where representations are aligned before being passed to the language model for generation.</p>
+
+    <div class="def-box def-blue">
+      <div class="def-label">Architecture — Simplified</div>
+      <div class="def-text">
+        <strong>Step 1 — Encoding:</strong> Image → Vision Encoder (e.g. ViT) → image token embeddings. Text → Text Tokeniser → text token embeddings.<br><br>
+        <strong>Step 2 — Alignment:</strong> Both embedding types are projected into a shared representation space via a cross-modal alignment layer (e.g. Q-Former in BLIP-2, or direct projection).<br><br>
+        <strong>Step 3 — Generation:</strong> Combined embeddings are fed into the autoregressive language model which generates the output text token by token.
+      </div>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step" style="border-color:rgba(116,192,252,0.3);color:var(--accent5)">Image Encoder</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Shared Embedding Space</div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-step" style="border-color:rgba(127,255,212,0.3);color:var(--accent2)">Text Tokeniser</div>
+    </div>
+    <div style="display:flex;justify-content:center;margin:-10px 0 6px;color:var(--text3);font-size:18px">↓</div>
+    <div class="flow" style="justify-content:center">
+      <div class="flow-step colored">Language Model</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step colored-teal">Generated Output</div>
+    </div>
+
+    <div class="sub-heading sub-h-orange">3.3 — Designing Effective Multimodal Prompts</div>
+    <p class="prose">A common mistake is pairing a vague text prompt with a rich image and expecting the model to "figure it out." Effective multimodal prompts are <strong>specific about the modality role</strong>, what aspect to analyse, and what output format is expected.</p>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Weak vs strong multimodal prompt</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-k">❌ WEAK:</span><br>
+<span class="hl-u">User:</span> [attaches chest X-ray] "What do you see?"<br>
+<span class="hl-c">// Model has no constraints — may hallucinate clinical findings</span><br><br>
+<span class="hl-a">✅ STRONG:</span><br>
+<span class="hl-s">System:</span> "You are an AI imaging assistant. Describe only visible structural features.<br>
+         Do not provide diagnoses. Respond in three sections: Visible Structures,<br>
+         Areas of Interest, Suggested Follow-up Questions for a radiologist."<br>
+<span class="hl-u">User:</span>   [attaches chest X-ray] "Analyse this scan."
+      </div>
+    </div>
+
+    <div class="warn">
+      <span class="tip-icon">⚠️</span>
+      <div class="callout-text"><strong>Common mistake — Modality mismatch:</strong> Providing a detailed image but a vague text prompt leads to hallucination. Always specify: (1) which aspect of the image to focus on, (2) what output format you expect, and (3) any constraints on what the model should or shouldn't say.</div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Modality Combo</th><th>Key Use Cases</th><th>Notable Challenges</th><th>Example Models</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge b-orange">Text + Image</span></td><td>OCR, visual QA, UI testing, product ID</td><td>Hallucination of image details, spatial reasoning errors</td><td>GPT-4V, Claude 3, Gemini</td></tr>
+          <tr><td><span class="badge b-blue">Text + Audio</span></td><td>Voice assistants, meeting summaries</td><td>Accent sensitivity, background noise, speaker diarisation</td><td>Whisper + GPT-4, Gemini</td></tr>
+          <tr><td><span class="badge b-teal">Text + Video</span></td><td>Sports analytics, content moderation</td><td>Temporal reasoning, huge token cost, frame sampling</td><td>Gemini 1.5 Pro, GPT-4o</td></tr>
+          <tr><td><span class="badge b-purple">All Modalities</span></td><td>Autonomous agents, robotics, AR</td><td>Cross-modal alignment, real-time processing</td><td>GPT-4o, Gemini Ultra</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 4 — PROMPT CHAINING
+═══════════════════════════════════════════ -->
+<section class="section s4" id="s4">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge">04</div>
+      <span class="sec-label">Topic Four</span>
+    </div>
+    <h2 class="sec-title">Prompt Chaining &amp; Task Decomposition</h2>
+    <p class="sec-intro">Complex tasks overwhelm single prompts. Chaining solves this by breaking work into a sequence of focused, atomic steps — where each prompt does one thing well and passes its output forward.</p>
+
+    <div class="def-box def-blue">
+      <div class="def-label">Core Definitions</div>
+      <div class="def-text">
+        <strong>Prompt chaining:</strong> Connecting a sequence of prompts where the output of each prompt becomes the input for the next, enabling complex multi-step workflows that would fail in a single prompt.<br><br>
+        <strong>Task decomposition:</strong> The strategy of breaking a large, complex task into smaller, well-defined sub-tasks that are individually easier to prompt for and whose outputs can be combined to produce the final result.
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-blue">4.1 — Why Single Prompts Fail on Complex Tasks</div>
+    <p class="prose">When given too many instructions at once, language models experience <strong>attention dilution</strong> — early instructions compete with later ones, errors in one reasoning step propagate forward, and the model cannot reflect or self-correct mid-generation. Decomposition isolates each concern.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">🎯</div>
+        <div class="card-title">Attention dilution</div>
+        <div class="card-body">The model's attention is split across competing instructions. Later instructions receive less weight, causing silent omissions or priority inversions.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">🔗</div>
+        <div class="card-title">Error propagation</div>
+        <div class="card-body">An incorrect assumption made early in a long reasoning chain compounds through each step. Chaining allows errors to be caught and corrected at each stage boundary.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">🔄</div>
+        <div class="card-title">No mid-generation reflection</div>
+        <div class="card-body">Models cannot pause, evaluate their own output, and revise within one generation. Separate prompts create natural reflection checkpoints between steps.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-blue">4.2 — Anatomy of a Prompt Chain</div>
+    <p class="prose">Each node in a chain is an atomic prompt. The output of each node is explicitly passed as input to the next. Here's a chain for generating a research report:</p>
+
+    <div class="chain-visual">
+      <div class="chain-node" style="background:rgba(200,180,255,0.08);border-color:rgba(200,180,255,0.2);color:var(--text)">
+        <strong style="color:var(--accent1)">PROMPT 1 — Plan</strong>
+        "List 5 key subtopics for a report on Generative AI in Healthcare." → <em style="color:var(--text2)">Output: structured list of subtopics</em>
+      </div>
+      <div class="chain-connector">
+        <div class="chain-connector-line"></div>
+        <span class="chain-connector-label">output becomes input</span>
+        <div class="chain-connector-line"></div>
+      </div>
+      <div class="chain-node" style="background:rgba(127,255,212,0.06);border-color:rgba(127,255,212,0.18);color:var(--text)">
+        <strong style="color:var(--accent2)">PROMPT 2 — Research (×5, parallel)</strong>
+        "Write a 200-word section on [subtopic N] with key findings and examples." → <em style="color:var(--text2)">Output: 5 individual sections</em>
+      </div>
+      <div class="chain-connector">
+        <div class="chain-connector-line"></div>
+        <span class="chain-connector-label">output becomes input</span>
+        <div class="chain-connector-line"></div>
+      </div>
+      <div class="chain-node" style="background:rgba(255,179,71,0.06);border-color:rgba(255,179,71,0.18);color:var(--text)">
+        <strong style="color:var(--accent3)">PROMPT 3 — Assemble</strong>
+        "Combine these 5 sections into a coherent report with an executive summary and conclusion." → <em style="color:var(--text2)">Output: full assembled draft</em>
+      </div>
+      <div class="chain-connector">
+        <div class="chain-connector-line"></div>
+        <span class="chain-connector-label">output becomes input</span>
+        <div class="chain-connector-line"></div>
+      </div>
+      <div class="chain-node" style="background:rgba(116,192,252,0.06);border-color:rgba(116,192,252,0.18);color:var(--text)">
+        <strong style="color:var(--accent5)">PROMPT 4 — Review & Validate</strong>
+        "Check the report for factual consistency, logical flow, and missing perspectives. Provide a corrected final version." → <em style="color:var(--text2)">Output: polished, validated report</em>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-blue">4.3 — Decomposition Strategies</div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">📋</div>
+        <div class="card-title">Sequential Decomposition</div>
+        <div class="card-body">Tasks executed in strict order. Step N must complete before Step N+1 begins. Best when each step's output is required as input for the next. Most common pattern.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">⚡</div>
+        <div class="card-title">Parallel Decomposition</div>
+        <div class="card-body">Independent sub-tasks are prompted simultaneously. Results are aggregated in a final merge step. Faster execution but requires a combiner/aggregator prompt at the end.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(116,192,252,0.1);">🌳</div>
+        <div class="card-title">Hierarchical Decomposition</div>
+        <div class="card-body">A planner prompt generates a sub-task list. Each sub-task is then individually prompted. Mirrors how humans plan projects. Used in AI agent frameworks like LangGraph.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-blue">4.4 — Five Design Principles</div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Principle</th><th>Definition</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge b-purple">Atomicity</span></td><td>Each prompt does exactly one well-defined task</td><td>Prevents attention dilution; makes debugging trivial</td></tr>
+          <tr><td><span class="badge b-teal">Explicit handoff</span></td><td>Output of step N is explicitly passed to step N+1</td><td>Model has no implicit memory; context must be passed</td></tr>
+          <tr><td><span class="badge b-blue">Checkpointing</span></td><td>Add validation prompts after critical steps</td><td>Catches errors before they propagate through the chain</td></tr>
+          <tr><td><span class="badge b-orange">Graceful failure</span></td><td>Handle empty/malformed outputs without crashing</td><td>Production robustness — chains break at the weakest link</td></tr>
+          <tr><td><span class="badge b-green">Token efficiency</span></td><td>Summarise/compress earlier outputs before passing deeper</td><td>Prevents context window overflow in long chains</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight">
+      <span class="tip-icon">🔍</span>
+      <div class="callout-text"><strong>Exam insight:</strong> Prompt chaining ≠ multi-turn conversation. Multi-turn is a human-AI dialogue. Chaining is typically automated — the <em>system</em>, not the user, constructs each subsequent prompt. This distinction appears frequently in exam questions.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     SECTION 5 — EVALUATION & ITERATION
+═══════════════════════════════════════════ -->
+<section class="section s5" id="s5">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge">05</div>
+      <span class="sec-label">Topic Five</span>
+    </div>
+    <h2 class="sec-title">Evaluation &amp; Iteration</h2>
+    <p class="sec-intro">A prompt is not finished when it first works — it's finished when it reliably works across diverse inputs. Systematic evaluation and iteration are what separate amateur prompting from production-grade prompt engineering.</p>
+
+    <div class="def-box def-green">
+      <div class="def-label">Core Definitions</div>
+      <div class="def-text">
+        <strong>Prompt evaluation:</strong> The systematic process of measuring how well a prompt achieves its intended goal across a representative set of inputs, using defined quality metrics.<br><br>
+        <strong>Prompt iteration:</strong> The structured process of modifying and re-testing prompts based on evaluation results to progressively improve performance toward a target benchmark.
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-green">5.1 — Evaluation Methodologies</div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon" style="background:rgba(169,227,75,0.1);">👤</div>
+        <div class="card-title">Human Evaluation</div>
+        <div class="card-body">Expert annotators score outputs on quality dimensions (accuracy, relevance, fluency, safety). Gold standard but slow, expensive, and subject to inter-annotator disagreement. Essential for high-stakes tasks.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(169,227,75,0.1);">🤖</div>
+        <div class="card-title">LLM-as-Judge</div>
+        <div class="card-body">A second, often stronger language model evaluates outputs against a rubric. Fast, scalable, and consistent. Used in GPT-4 benchmarks and Anthropic eval pipelines. Risk: judge model bias.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(169,227,75,0.1);">📐</div>
+        <div class="card-title">Automated Metrics</div>
+        <div class="card-body">Computed scores: BLEU, ROUGE, BERTScore, task accuracy, perplexity. Fast, reproducible, deterministic. Weakness: miss nuance, creativity, and real user satisfaction.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background:rgba(169,227,75,0.1);">⚗️</div>
+        <div class="card-title">A/B Testing</div>
+        <div class="card-body">Compare prompt variant A vs B on real user traffic. Measure downstream outcomes: task completion rate, user satisfaction scores, click-through, session length. The most real-world valid method.</div>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-green">5.2 — Evaluation Metrics Deep Dive</div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Metric</th><th>What it measures</th><th>Range</th><th>Best for</th><th>Weakness</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge b-blue">BLEU</span></td><td>N-gram overlap with reference text</td><td>0–1</td><td>Machine translation, templated generation</td><td>Ignores semantics; punishes paraphrase</td></tr>
+          <tr><td><span class="badge b-teal">ROUGE-L</span></td><td>Longest common subsequence overlap</td><td>0–1</td><td>Summarisation tasks</td><td>Surface-level; misses meaning</td></tr>
+          <tr><td><span class="badge b-purple">BERTScore</span></td><td>Semantic similarity via BERT embeddings</td><td>~0.8–1</td><td>Open-ended QA, paraphrase quality</td><td>Expensive; depends on BERT model quality</td></tr>
+          <tr><td><span class="badge b-orange">Perplexity</span></td><td>Model confidence in generating the output</td><td>Lower = better</td><td>Language model quality measurement</td><td>Doesn't measure correctness</td></tr>
+          <tr><td><span class="badge b-green">Task Accuracy</span></td><td>% correct on labelled test set</td><td>0–100%</td><td>Classification, code execution tasks</td><td>Requires labelled ground truth</td></tr>
+          <tr><td><span class="badge b-blue">Faithfulness</span></td><td>Is output grounded in provided context?</td><td>0–1</td><td>RAG systems, summarisation</td><td>Hard to compute without a judge model</td></tr>
+          <tr><td><span class="badge b-teal">Coherence</span></td><td>Logical flow across multi-sentence output</td><td>Qualitative 1–5</td><td>Long-form essays, reports</td><td>Usually requires human or LLM judge</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sub-heading sub-h-green">5.3 — Systematic Prompt Testing Process</div>
+
+    <div class="flow">
+      <div class="flow-step colored">Define Goal &amp; Criteria</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Build Test Set</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Write Variants</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Run &amp; Score</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step colored-teal">Analyse Failures</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Iterate</div>
+    </div>
+
+    <div class="sub-heading sub-h-green">5.4 — Automated Prompt Refinement (APE)</div>
+    <div class="def-box def-green">
+      <div class="def-label">Technique — Automatic Prompt Engineer</div>
+      <div class="def-text">A system where an LLM automatically generates candidate prompts, evaluates them against a benchmark, selects the best-performing variants, and iterates — performing prompt engineering programmatically without human intervention each cycle. Introduced by Zhou et al. (2022) at Google.</div>
+    </div>
+
+    <div class="eg-wrap">
+      <div class="eg-head">
+        <div class="eg-dots"><div class="eg-dot" style="background:#ff5f56"></div><div class="eg-dot" style="background:#ffbd2e"></div><div class="eg-dot" style="background:#27c93f"></div></div>
+        <span class="eg-head-title">Example — Full APE loop for a customer support bot</span>
+      </div>
+      <div class="eg-body">
+<span class="hl-s">// Step 1 — Generate candidate prompts</span><br>
+P1: "You are a helpful support agent. Answer user queries concisely and accurately."<br>
+P2: "You are an expert support specialist. Use empathy and provide step-by-step solutions."<br>
+P3: "Assist the user. Be brief."<br><br>
+<span class="hl-s">// Step 2 — Test all variants on 200 labelled support queries</span><br>
+<span class="hl-s">// Step 3 — Score each on Task Accuracy + User Satisfaction (1–5)</span><br>
+P1: accuracy=0.82, satisfaction=3.9<br>
+P2: accuracy=0.91, satisfaction=4.6  ← <span class="hl-a">winner</span><br>
+P3: accuracy=0.71, satisfaction=3.1<br><br>
+<span class="hl-s">// Step 4 — Mutate winner</span><br>
+<span class="hl-o">"Generate 5 new prompt variants that improve on P2 by adding role clarity and edge case handling."</span><br><br>
+<span class="hl-s">// Repeat until accuracy plateau or budget exhausted</span>
+      </div>
+    </div>
+
+    <div class="sub-heading sub-h-green">5.5 — Iteration Best Practices</div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Practice</th><th>Explanation</th><th>Analogy</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Change one variable at a time</strong></td><td>Modify only one element per iteration (tone, format, constraint) to isolate what caused improvement</td><td>Controlled scientific experiment</td></tr>
+          <tr><td><strong>Fixed, diverse test set</strong></td><td>Never change the test set during an iteration cycle; include edge cases, adversarial, and common inputs</td><td>Same exam for every student</td></tr>
+          <tr><td><strong>Version all prompts</strong></td><td>Track every prompt version with metadata (date, score, changes made) to enable rollback</td><td>Git version control for code</td></tr>
+          <tr><td><strong>Adversarial testing</strong></td><td>Deliberately test prompts against unusual, ambiguous, or malicious inputs to find brittleness</td><td>Penetration testing in security</td></tr>
+          <tr><td><strong>Set stopping criterion</strong></td><td>Define minimum acceptable score before starting; stop when threshold is met to avoid over-iteration</td><td>Model convergence in ML training</td></tr>
+          <tr><td><strong>Prompt regression testing</strong></td><td>Re-test all prompts whenever the underlying model updates; outputs can change even if the prompt didn't</td><td>Software regression test suite</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="warn">
+      <span class="tip-icon">⚠️</span>
+      <div class="callout-text"><strong>Prompt overfitting:</strong> Optimising a prompt too aggressively on a specific test set causes it to fail on real-world inputs outside that distribution. Always hold out a separate <strong>validation set</strong> that is never used during iteration — only for final evaluation. This mirrors train/val/test splits in ML.</div>
+    </div>
+
+    <div class="insight">
+      <span class="tip-icon">🌐</span>
+      <div class="callout-text"><strong>Industry relevance:</strong> In 2025–26, leading AI teams treat prompt evaluation like software testing — with CI/CD pipelines that automatically re-evaluate prompts whenever the production model updates. This is known as <strong>prompt regression testing</strong> and is a growing expectation in AI engineering roles.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════
+     REVISION SECTION
+═══════════════════════════════════════════ -->
+<section class="section" id="revision" style="padding-bottom:40px">
+  <div class="container">
+    <div class="sec-eyebrow">
+      <div class="sec-num-badge" style="background:rgba(255,179,71,0.12);color:var(--accent3)">⚡</div>
+      <span class="sec-label">Quick Revision</span>
+    </div>
+    <h2 class="sec-title">Module II at a Glance</h2>
+    <p class="sec-intro">All ten core concepts, their essential ideas, and the key vocabulary you need for exams and interviews.</p>
+
+    <div class="revision-grid">
+      <div class="rev-card">
+        <div class="rev-topic">01 · Contextual Prompts</div>
+        <div class="rev-idea">Use prior conversation history, detected topic, and inferred user intent to make responses coherent and progressively refined.</div>
+        <div class="rev-terms"><span class="badge b-purple">context window</span><span class="badge b-purple">intent ladder</span><span class="badge b-purple">sliding window</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">02 · Dynamic Prompts</div>
+        <div class="rev-idea">Inject real-time variables — user data, date, topic — into a template at runtime to personalise every prompt automatically.</div>
+        <div class="rev-terms"><span class="badge b-teal">template</span><span class="badge b-teal">placeholder</span><span class="badge b-teal">runtime injection</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">03 · Adaptive Prompts</div>
+        <div class="rev-idea">Monitor model output and adjust subsequent prompts based on a feedback loop — correcting tone, depth, or direction automatically.</div>
+        <div class="rev-terms"><span class="badge b-teal">feedback loop</span><span class="badge b-teal">output monitoring</span><span class="badge b-teal">corrective prompt</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">04 · Conditional Prompts</div>
+        <div class="rev-idea">Apply if-else logic to conversation flow — different instructions execute depending on detected intent, sentiment, or user input.</div>
+        <div class="rev-terms"><span class="badge b-orange">branching</span><span class="badge b-orange">trigger condition</span><span class="badge b-orange">fallback</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">05 · Multi-turn Prompts</div>
+        <div class="rev-idea">A series of conversation turns where each builds on prior context to accomplish goals too complex for a single exchange.</div>
+        <div class="rev-terms"><span class="badge b-orange">turn history</span><span class="badge b-orange">stateful</span><span class="badge b-orange">context passing</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">06 · Multimodal Prompts</div>
+        <div class="rev-idea">Combine text with image, audio, or video to enable cross-modal understanding tasks impossible with text alone.</div>
+        <div class="rev-terms"><span class="badge b-blue">encoder</span><span class="badge b-blue">shared embedding</span><span class="badge b-blue">cross-modal</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">07 · Prompt Chaining</div>
+        <div class="rev-idea">Connect a sequence of atomic prompts where output of step N becomes input of step N+1 to build complex automated pipelines.</div>
+        <div class="rev-terms"><span class="badge b-green">sequential</span><span class="badge b-green">parallel</span><span class="badge b-green">explicit handoff</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">08 · Task Decomposition</div>
+        <div class="rev-idea">Break a large task into atomic sub-tasks so each can be individually prompted, executed, and validated before aggregation.</div>
+        <div class="rev-terms"><span class="badge b-green">atomicity</span><span class="badge b-green">hierarchical</span><span class="badge b-green">checkpointing</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">09 · Evaluation Methods</div>
+        <div class="rev-idea">Measure prompt quality with human evaluation, LLM-as-judge, automated metrics (BLEU, ROUGE, BERTScore), or A/B testing.</div>
+        <div class="rev-terms"><span class="badge b-pink">BLEU</span><span class="badge b-pink">ROUGE</span><span class="badge b-pink">LLM-as-judge</span><span class="badge b-pink">A/B test</span></div>
+      </div>
+      <div class="rev-card">
+        <div class="rev-topic">10 · Prompt Iteration</div>
+        <div class="rev-idea">Systematically improve prompts: change one variable at a time, version everything, test adversarially, and stop at a defined threshold.</div>
+        <div class="rev-terms"><span class="badge b-pink">APE</span><span class="badge b-pink">regression testing</span><span class="badge b-pink">overfitting</span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sub-heading sub-h-orange" style="margin-top:28px">Full Metrics Reference Card</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Topic</th><th>Core Concept</th><th>Key Terms for Exam</th><th>Industry Application</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Contextual Prompts</strong></td><td>History + intent + topic shaping</td><td>Context window, RAG, intent ladder</td><td>Chatbots, coding assistants, CRM tools</td></tr>
+          <tr><td><strong>Dynamic Prompts</strong></td><td>Runtime variable injection</td><td>Template, placeholder, interpolation</td><td>SaaS personalisation, enterprise LLMs</td></tr>
+          <tr><td><strong>Adaptive Prompts</strong></td><td>Output-driven feedback loop</td><td>Feedback loop, corrective prompt, monitoring</td><td>Autonomous agents, tutoring systems</td></tr>
+          <tr><td><strong>Conditional Prompts</strong></td><td>If-else logic in prompt flow</td><td>Branching, condition, fallback path</td><td>Customer support routing, triage bots</td></tr>
+          <tr><td><strong>Multi-turn</strong></td><td>Stateful multi-step dialogue</td><td>Turn history, context passing, stateful</td><td>Interview prep, negotiation simulation</td></tr>
+          <tr><td><strong>Multimodal</strong></td><td>Text + image/audio/video</td><td>Encoder, alignment, cross-modal, ViT</td><td>Medical AI, content moderation, AR</td></tr>
+          <tr><td><strong>Prompt Chaining</strong></td><td>Automated output→input pipelines</td><td>Sequential, parallel, hierarchical</td><td>LangChain, LangGraph, AI pipelines</td></tr>
+          <tr><td><strong>Task Decomposition</strong></td><td>Atomic sub-task strategy</td><td>Atomicity, checkpointing, aggregation</td><td>AI coding agents, document automation</td></tr>
+          <tr><td><strong>Evaluation</strong></td><td>Metrics-driven quality measurement</td><td>BLEU, ROUGE, BERTScore, faithfulness</td><td>Red teaming, benchmark suites</td></tr>
+          <tr><td><strong>Iteration / APE</strong></td><td>Automated prompt refinement</td><td>APE, regression testing, variant selection</td><td>MLOps, prompt CI/CD pipelines</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-title">You've got Module II.</div>
+    <div class="footer-sub">All definitions · examples · techniques · metrics · industry context — one file, zero compromise.</div>
+    <div class="hero-stats" style="justify-content:center">
+      <div class="stat"><div class="stat-val" style="color:var(--accent1)">5</div><div class="stat-lbl">Core Topics</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent2)">15+</div><div class="stat-lbl">Definitions</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent3)">30+</div><div class="stat-lbl">Examples</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent5)">7</div><div class="stat-lbl">Eval Metrics</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--green)">10</div><div class="stat-lbl">Revision Cards</div></div>
+    </div>
+  </div>
+</footer>
+
+<a href="#" class="back-top" id="backTop" title="Back to top">↑</a>
+
+<script>
+// Progress bar
+const progress = document.getElementById('progress');
+window.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight) * 100;
+  progress.style.width = pct + '%';
+  document.getElementById('backTop').classList.toggle('show', window.scrollY > 400);
+});
+
+// Intersection observer — fade in sections
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.section').forEach(s => obs.observe(s));
+
+// Smooth back to top
+document.getElementById('backTop').addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+</script>
+</body>
+</html>

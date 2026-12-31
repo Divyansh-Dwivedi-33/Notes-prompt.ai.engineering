@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module IV — Prompt Engineering Tools & Platforms</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1318;
+    --bg3: #151a22;
+    --panel: #1a2030;
+    --panel2: #1f2840;
+    --border: #2a3650;
+    --border2: #3a4f78;
+    --accent: #4f9eff;
+    --accent2: #7bc8ff;
+    --accent3: #00e5b0;
+    --accent4: #f0a500;
+    --accent5: #ff6b6b;
+    --accent6: #b57aff;
+    --text: #e8edf5;
+    --text2: #a8b8d0;
+    --text3: #6a7f9a;
+    --heading: #ffffff;
+    --code-bg: #0d1117;
+    --tag-bg: rgba(79,158,255,0.12);
+    --glow: rgba(79,158,255,0.18);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lora', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.75;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ── SIDEBAR NAV ── */
+  #sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    padding: 0 0 40px 0;
+    transition: transform 0.3s;
+  }
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .sidebar-logo .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .sidebar-logo h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--heading);
+    line-height: 1.3;
+  }
+
+  .nav-section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text3);
+    padding: 12px 20px 6px;
+  }
+
+  #sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 20px;
+    text-decoration: none;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-left: 2px solid transparent;
+    transition: all 0.2s;
+    line-height: 1.3;
+  }
+  #sidebar a:hover { color: var(--accent2); border-left-color: var(--accent); background: var(--tag-bg); }
+  #sidebar a.active { color: var(--accent2); border-left-color: var(--accent); background: var(--tag-bg); }
+  #sidebar a .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--border2);
+    transition: background 0.2s;
+  }
+  #sidebar a:hover .dot, #sidebar a.active .dot { background: var(--accent); }
+
+  /* ── MAIN CONTENT ── */
+  #main {
+    margin-left: 260px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HERO ── */
+  #hero {
+    background: linear-gradient(135deg, #0d1520 0%, #101828 40%, #0d1f35 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 70px 60px 60px;
+    position: relative;
+    overflow: hidden;
+  }
+  #hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(79,158,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  #hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 30%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(0,229,176,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 32px; height: 1px;
+    background: var(--accent);
+  }
+  #hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 4vw, 52px);
+    font-weight: 800;
+    color: var(--heading);
+    line-height: 1.1;
+    margin-bottom: 20px;
+    letter-spacing: -0.02em;
+  }
+  #hero h1 span { color: var(--accent); }
+  .hero-sub {
+    font-family: 'Lora', serif;
+    font-size: 17px;
+    color: var(--text2);
+    max-width: 620px;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+  .hero-meta {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .meta-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .meta-chip .icon { font-size: 14px; }
+
+  /* ── CONTENT AREA ── */
+  .content-area {
+    padding: 0 60px 80px;
+  }
+
+  /* ── SECTION HEADERS ── */
+  .topic-section {
+    margin-top: 64px;
+    animation: fadeUp 0.5s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 32px 36px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 0;
+  }
+  .section-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    background: var(--tag-bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 4px 10px;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .section-title-block h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--heading);
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .section-title-block p {
+    font-size: 14px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .section-body {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    padding: 36px;
+  }
+
+  /* ── PROSE ── */
+  p { margin-bottom: 16px; color: var(--text); }
+  strong { color: var(--accent2); font-weight: 600; }
+  em { color: var(--accent4); font-style: italic; }
+
+  /* ── DEFINITION BOX ── */
+  .def-box {
+    background: linear-gradient(135deg, rgba(79,158,255,0.07), rgba(0,229,176,0.04));
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .def-box::before {
+    content: 'DEFINITION';
+    position: absolute;
+    top: -10px; left: 16px;
+    background: var(--bg2);
+    padding: 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .def-box p { margin: 0; color: var(--text); font-size: 15px; }
+
+  /* ── KEY CONCEPT BOX ── */
+  .key-box {
+    background: rgba(181,122,255,0.06);
+    border: 1px solid rgba(181,122,255,0.3);
+    border-left: 3px solid var(--accent6);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .key-box::before {
+    content: 'KEY CONCEPT';
+    position: absolute;
+    top: -10px; left: 16px;
+    background: var(--bg2);
+    padding: 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--accent6);
+    font-weight: 700;
+  }
+
+  /* ── NOTE BOX ── */
+  .note-box {
+    background: rgba(240,165,0,0.07);
+    border: 1px solid rgba(240,165,0,0.3);
+    border-left: 3px solid var(--accent4);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 20px 0;
+    position: relative;
+  }
+  .note-box::before {
+    content: 'NOTE';
+    position: absolute;
+    top: -10px; left: 16px;
+    background: var(--bg2);
+    padding: 0 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--accent4);
+    font-weight: 700;
+  }
+  .note-box p { margin: 0; color: var(--text); }
+
+  /* ── EXAMPLE BOX ── */
+  .example-box {
+    background: rgba(0,229,176,0.05);
+    border: 1px solid rgba(0,229,176,0.25);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+  .example-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--accent3);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .example-label::before { content: '▶'; font-size: 8px; }
+
+  /* ── CODE BLOCKS ── */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 16px 0;
+    position: relative;
+  }
+  pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 8px; right: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #c9d1d9;
+  }
+  .kw { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .cm { color: #6a7f9a; font-style: italic; }
+  .fn { color: #d2a8ff; }
+  .num { color: #79c0ff; }
+  .var { color: var(--accent3); }
+  inline-code, .ic {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 7px;
+    color: var(--accent2);
+  }
+
+  /* ── COMPARISON TABLE ── */
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+  }
+  .comp-table th {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--heading);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+  .comp-table th:first-child { border-left: 3px solid var(--accent); }
+  .comp-table td {
+    border: 1px solid var(--border);
+    padding: 11px 16px;
+    color: var(--text2);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .comp-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  .comp-table tr:hover td { background: var(--tag-bg); }
+  .comp-table td strong { color: var(--accent2); }
+
+  /* ── PLATFORM CARDS ── */
+  .platform-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin: 24px 0;
+  }
+  .platform-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .platform-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .pc-openai::after { background: linear-gradient(90deg, #10a37f, #00b4d8); }
+  .pc-hf::after { background: linear-gradient(90deg, #ff9d00, #ffcc00); }
+  .pc-cohere::after { background: linear-gradient(90deg, #39d5f0, #6b63ff); }
+  .pc-anthropic::after { background: linear-gradient(90deg, #cc785c, #e4a06e); }
+  .platform-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .platform-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .pc-openai .platform-logo { color: #10a37f; }
+  .pc-hf .platform-logo { color: #ff9d00; }
+  .pc-cohere .platform-logo { color: #39d5f0; }
+  .pc-anthropic .platform-logo { color: #cc785c; }
+  .platform-card p { font-size: 13.5px; color: var(--text2); margin: 0 0 14px; }
+  .feature-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ftag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3px 8px;
+    color: var(--text3);
+  }
+
+  /* ── STEPS / FLOW ── */
+  .steps { margin: 20px 0; }
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-content h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--heading);
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+  .step-content p { font-size: 14px; margin: 0; color: var(--text2); }
+
+  /* ── VISUAL DIAGRAM (ASCII-STYLE) ── */
+  .diagram {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin: 20px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--text2);
+    overflow-x: auto;
+  }
+  .diagram .d-title {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .d-box { color: var(--accent2); }
+  .d-arrow { color: var(--accent3); }
+  .d-label { color: var(--accent4); }
+
+  /* ── CALLOUT ── */
+  .callout {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+  }
+  .callout-icon { font-size: 22px; flex-shrink: 0; line-height: 1; }
+  .callout-text p { margin: 0; font-size: 14.5px; color: var(--text2); }
+  .callout-text strong { color: var(--text); }
+
+  /* ── TECHNIQUE CARDS ── */
+  .technique-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 20px 0;
+  }
+  .technique-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    transition: border-color 0.2s;
+  }
+  .technique-card:hover { border-color: var(--border2); }
+  .tc-icon { font-size: 24px; margin-bottom: 8px; }
+  .technique-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--heading);
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  .technique-card p { font-size: 13px; color: var(--text2); margin: 0; line-height: 1.5; }
+
+  /* ── HIGHLIGHT BAND ── */
+  .highlight-band {
+    background: linear-gradient(135deg, rgba(79,158,255,0.08), rgba(0,229,176,0.06));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 24px 0;
+  }
+  .highlight-band h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--heading);
+    margin-bottom: 12px;
+  }
+
+  /* ── SUBTOPIC HEADINGS ── */
+  h3.sub {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 19px;
+    color: var(--heading);
+    margin: 32px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h3.sub::before {
+    content: '//';
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  h4.sub2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--accent2);
+    margin: 22px 0 10px;
+  }
+
+  /* ── UL LISTS ── */
+  ul.nice { list-style: none; padding: 0; margin: 12px 0 20px; }
+  ul.nice li {
+    padding: 6px 0 6px 22px;
+    position: relative;
+    font-size: 14.5px;
+    color: var(--text2);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  ul.nice li::before {
+    content: '›';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  ul.nice li strong { color: var(--text); }
+
+  ol.nice { padding-left: 22px; margin: 12px 0 20px; }
+  ol.nice li { padding: 5px 0; font-size: 14.5px; color: var(--text2); }
+  ol.nice li::marker { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-section {
+    margin: 8px 0 20px;
+  }
+  .prog-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .prog-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text2); width: 130px; flex-shrink: 0; }
+  .prog-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; animation: fillAnim 1s ease; }
+  @keyframes fillAnim { from { width: 0; } }
+  .prog-val { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text3); width: 36px; text-align: right; }
+
+  /* ── BACK TO TOP ── */
+  #btt {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    width: 44px; height: 44px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(79,158,255,0.3);
+    z-index: 200;
+    transition: transform 0.2s;
+  }
+  #btt:hover { transform: scale(1.1); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    #sidebar { transform: translateX(-260px); }
+    #main { margin-left: 0; }
+    .content-area, #hero { padding-left: 24px; padding-right: 24px; }
+    .platform-grid, .technique-row { grid-template-columns: 1fr; }
+  }
+  @media print {
+    #sidebar, #btt { display: none; }
+    #main { margin-left: 0; }
+  }
+
+  /* ── TABLE OF CONTENTS ── */
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .toc-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .toc-item:hover { border-color: var(--accent); color: var(--accent2); background: var(--tag-bg); }
+  .toc-item .toc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* badges */
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .badge-blue { background: rgba(79,158,255,0.15); color: var(--accent); border: 1px solid rgba(79,158,255,0.3); }
+  .badge-green { background: rgba(0,229,176,0.12); color: var(--accent3); border: 1px solid rgba(0,229,176,0.3); }
+  .badge-yellow { background: rgba(240,165,0,0.12); color: var(--accent4); border: 1px solid rgba(240,165,0,0.3); }
+  .badge-red { background: rgba(255,107,107,0.12); color: var(--accent5); border: 1px solid rgba(255,107,107,0.3); }
+  .badge-purple { background: rgba(181,122,255,0.12); color: var(--accent6); border: 1px solid rgba(181,122,255,0.3); }
+
+  /* divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <span class="tag">// Module IV</span>
+    <h2>Prompt Engineering Tools & Platforms</h2>
+  </div>
+  <div class="nav-section-label">Topics</div>
+  <a href="#overview"><span class="dot"></span>Overview & TOC</a>
+  <a href="#t1"><span class="dot"></span>AI Platforms Intro</a>
+  <a href="#t1-openai"><span class="dot"></span>&nbsp;&nbsp;OpenAI</a>
+  <a href="#t1-hf"><span class="dot"></span>&nbsp;&nbsp;Hugging Face</a>
+  <a href="#t1-cohere"><span class="dot"></span>&nbsp;&nbsp;Cohere</a>
+  <a href="#t1-anthropic"><span class="dot"></span>&nbsp;&nbsp;Anthropic / Claude</a>
+  <a href="#t2"><span class="dot"></span>OpenAI API & Prompting</a>
+  <a href="#t3"><span class="dot"></span>Fine-Tuning w/ HF</a>
+  <a href="#t4"><span class="dot"></span>Prompt Templates</a>
+  <a href="#t5"><span class="dot"></span>Debugging & Evaluation</a>
+  <div class="nav-section-label" style="margin-top:12px;">Quick Ref</div>
+  <a href="#cheatsheet"><span class="dot"></span>Cheat Sheet</a>
+</nav>
+
+<!-- BACK TO TOP -->
+<button id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-eyebrow">Artificial Intelligence · B.Tech / MCA · Prompt Engineering</div>
+    <h1>Module IV: <span>Prompt Engineering</span><br>Tools &amp; Platforms</h1>
+    <p class="hero-sub">A complete, exam-ready and industry-aligned deep dive into AI platforms, API-based prompt experimentation, fine-tuning, reusable templates, and professional debugging — everything you need to stand out.</p>
+    <div class="hero-meta">
+      <div class="meta-chip"><span class="icon">⏱</span> 6 Lecture Hours</div>
+      <div class="meta-chip"><span class="icon">🧠</span> 5 Major Topics</div>
+      <div class="meta-chip"><span class="icon">🛠</span> Hands-on Code</div>
+      <div class="meta-chip"><span class="icon">📊</span> Diagrams & Tables</div>
+    </div>
+  </section>
+
+  <!-- CONTENT -->
+  <div class="content-area">
+
+    <!-- OVERVIEW -->
+    <div id="overview" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">00</div>
+        <div class="section-title-block">
+          <h2>Overview &amp; Table of Contents</h2>
+          <p>What you will master in this module</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <p>This module bridges the gap between understanding prompt engineering theory and <strong>applying it in real-world platforms</strong>. You will learn to navigate the major AI ecosystems, call APIs programmatically, customize models for domain-specific tasks, use reusable templates, and professionally debug your prompts.</p>
+
+        <div class="toc-grid">
+          <a class="toc-item" href="#t1"><span class="toc-num">01</span>Introduction to AI Platforms</a>
+          <a class="toc-item" href="#t2"><span class="toc-num">02</span>OpenAI API &amp; Experimentation</a>
+          <a class="toc-item" href="#t3"><span class="toc-num">03</span>Fine-tuning with Hugging Face</a>
+          <a class="toc-item" href="#t4"><span class="toc-num">04</span>Prompt Templates &amp; Libraries</a>
+          <a class="toc-item" href="#t5"><span class="toc-num">05</span>Debugging &amp; Evaluation Tools</a>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">🎯</div>
+          <div class="callout-text">
+            <p><strong>Learning Outcome:</strong> After this module you will be able to independently use industry-standard AI APIs, fine-tune open-source language models, build reusable prompt libraries, and systematically debug prompt failures — skills highly valued in both academia and industry.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- TOPIC 1 -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="t1" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">01</div>
+        <div class="section-title-block">
+          <h2>Introduction to AI Platforms</h2>
+          <p>OpenAI · Hugging Face · Cohere · Anthropic — overview, capabilities, use-cases</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="def-box">
+          <p>An <strong>AI Platform</strong> is a cloud-based environment that provides pre-trained large language models (LLMs), developer APIs, fine-tuning infrastructure, and tooling so that developers and researchers can build, deploy, and experiment with AI applications without training models from scratch.</p>
+        </div>
+
+        <h3 class="sub">Why AI Platforms Matter</h3>
+        <p>Training a cutting-edge LLM from scratch costs <em>tens of millions of dollars</em> in compute. Platforms abstract that complexity away and provide:</p>
+        <ul class="nice">
+          <li><strong>Pre-trained models</strong> — ready-to-query via a simple HTTP call</li>
+          <li><strong>Fine-tuning pipelines</strong> — adapt models to your domain with minimal data</li>
+          <li><strong>Evaluation frameworks</strong> — measure output quality systematically</li>
+          <li><strong>Safety &amp; moderation layers</strong> — built-in content filtering</li>
+          <li><strong>Scalable infrastructure</strong> — handle millions of requests with no DevOps effort</li>
+        </ul>
+
+        <hr class="divider">
+
+        <!-- PLATFORM CARDS -->
+        <h3 class="sub" id="t1-openai">The Four Major Platforms</h3>
+
+        <div class="platform-grid">
+          <!-- OpenAI -->
+          <div class="platform-card pc-openai">
+            <div class="platform-logo">OpenAI</div>
+            <p>Pioneer of large-scale LLMs. Known for GPT series, DALL·E (image generation), Whisper (speech), and the ChatGPT consumer product. Offers the most widely used API in the industry.</p>
+            <div class="feature-tags">
+              <span class="ftag">GPT-4o</span><span class="ftag">Assistants API</span><span class="ftag">DALL·E 3</span><span class="ftag">Whisper</span><span class="ftag">Embeddings</span><span class="ftag">Fine-tune</span>
+            </div>
+          </div>
+          <!-- Hugging Face -->
+          <div class="platform-card pc-hf" id="t1-hf">
+            <div class="platform-logo">🤗 Hugging Face</div>
+            <p>The "GitHub of AI" — open-source model hub with 500,000+ models. Provides the <em>Transformers</em> library, Datasets hub, Spaces (demo hosting), and Inference Endpoints.</p>
+            <div class="feature-tags">
+              <span class="ftag">Transformers</span><span class="ftag">BERT/GPT2</span><span class="ftag">Llama</span><span class="ftag">Datasets</span><span class="ftag">Spaces</span><span class="ftag">PEFT</span>
+            </div>
+          </div>
+          <!-- Cohere -->
+          <div class="platform-card pc-cohere" id="t1-cohere">
+            <div class="platform-logo">Cohere</div>
+            <p>Enterprise-focused platform specialising in text understanding, semantic search, and retrieval-augmented generation (RAG). Strong multilingual capabilities.</p>
+            <div class="feature-tags">
+              <span class="ftag">Command R+</span><span class="ftag">Embed</span><span class="ftag">Rerank</span><span class="ftag">RAG</span><span class="ftag">Classify</span>
+            </div>
+          </div>
+          <!-- Anthropic -->
+          <div class="platform-card pc-anthropic" id="t1-anthropic">
+            <div class="platform-logo">Anthropic / Claude</div>
+            <p>Safety-first AI lab known for Claude (Sonnet, Opus, Haiku). Pioneered <em>Constitutional AI</em> to align models with human values. Long context windows (200K tokens).</p>
+            <div class="feature-tags">
+              <span class="ftag">Claude 3.5</span><span class="ftag">Constitutional AI</span><span class="ftag">200K ctx</span><span class="ftag">Vision</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMPARISON TABLE -->
+        <h3 class="sub">Side-by-Side Comparison</h3>
+        <table class="comp-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>OpenAI</th>
+              <th>Hugging Face</th>
+              <th>Cohere</th>
+              <th>Anthropic</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Primary Model</strong></td><td>GPT-4o</td><td>Open-source (Llama, Mistral…)</td><td>Command R+</td><td>Claude 3.5 Sonnet</td></tr>
+            <tr><td><strong>Access</strong></td><td>Paid API</td><td>Free + paid hosting</td><td>Paid API</td><td>Paid API</td></tr>
+            <tr><td><strong>Open Source?</strong></td><td>No</td><td>Yes (hub models)</td><td>No</td><td>No</td></tr>
+            <tr><td><strong>Fine-Tuning</strong></td><td>✅ (GPT-3.5)</td><td>✅ Full control</td><td>✅ Custom models</td><td>❌ (prompt-based)</td></tr>
+            <tr><td><strong>Context Window</strong></td><td>128K tokens</td><td>Varies by model</td><td>128K</td><td>200K tokens</td></tr>
+            <tr><td><strong>Speciality</strong></td><td>General + vision</td><td>Research &amp; OSS</td><td>Enterprise search/RAG</td><td>Safety &amp; alignment</td></tr>
+            <tr><td><strong>Cost Model</strong></td><td>Per token</td><td>Free tier + GPU pay</td><td>Per token</td><td>Per token</td></tr>
+            <tr><td><strong>Best For</strong></td><td>Prototyping, chatbots</td><td>Custom fine-tuning</td><td>Search, classification</td><td>Long docs, safety</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Architectural Overview — How a Platform Request Flows</h3>
+        <div class="diagram">
+          <div class="d-title">// Client → API Platform → Model → Response Flow</div>
+<span class="d-box">┌──────────────────┐</span>     <span class="d-arrow">HTTP POST</span>
+<span class="d-box">│   Your App       │</span><span class="d-arrow">──────────────────────►</span><span class="d-box">┌──────────────────────┐</span>
+<span class="d-box">│  (Python/JS/etc) │</span>                              <span class="d-box">│   API Gateway        │</span>
+<span class="d-box">└──────────────────┘</span>                              <span class="d-box">│  (Auth, Rate Limit)  │</span>
+                                                   <span class="d-box">└────────┬─────────────┘</span>
+                                                            <span class="d-arrow">▼</span>
+                                                   <span class="d-box">┌────────────────────────┐</span>
+                                                   <span class="d-box">│   Load Balancer        │</span>
+                                                   <span class="d-box">│   (Model Router)       │</span>
+                                                   <span class="d-box">└────────┬───────────────┘</span>
+                          <span class="d-arrow">──────────────────┐</span>              <span class="d-arrow">▼</span>
+                                                   <span class="d-box">┌────────────────────────┐</span>
+                                                   <span class="d-box">│  GPU Cluster           │</span>
+                                                   <span class="d-box">│  (LLM Inference)       │</span>
+                                                   <span class="d-box">│  ┌──────────────────┐   │</span>
+                                                   <span class="d-box">│  │  Tokenizer       │   │</span>
+                                                   <span class="d-box">│  │  → Transformer   │   │</span>
+                                                   <span class="d-box">│  │  → Decoder       │   │</span>
+                                                   <span class="d-box">│  └──────────────────┘   │</span>
+                                                   <span class="d-box">└────────┬───────────────┘</span>
+                                                            <span class="d-arrow">▼</span>
+<span class="d-box">┌──────────────────┐</span>     <span class="d-arrow">JSON Response</span>
+<span class="d-box">│  Your App gets   │</span><span class="d-arrow">◄──────────────────────</span><span class="d-box">┌────────────────────────┐</span>
+<span class="d-box">│  completion text │</span>                              <span class="d-box">│  Safety / Moderation   │</span>
+<span class="d-box">└──────────────────┘</span>                              <span class="d-box">└────────────────────────┘</span>
+        </div>
+
+        <div class="note-box">
+          <p><strong>Exam Tip:</strong> Know the difference between <em>proprietary closed models</em> (OpenAI, Anthropic, Cohere) where you only get API access, and <em>open-weight models</em> on Hugging Face (Llama 3, Mistral, Falcon) where you can download and run the full model weights locally.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- TOPIC 2 -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="t2" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">02</div>
+        <div class="section-title-block">
+          <h2>Using OpenAI's API for Prompt Experimentation</h2>
+          <p>Practical prompt design, API calls, parameters, and optimization strategies</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="def-box">
+          <p>The <strong>OpenAI API</strong> (Application Programming Interface) provides programmatic access to GPT-4o, GPT-3.5, DALL·E, and Whisper via HTTP REST endpoints. Developers send a <em>prompt</em> (structured text) and receive a model-generated <em>completion</em> in JSON format. Authentication uses a secret API key.</p>
+        </div>
+
+        <h3 class="sub">Core Concepts</h3>
+
+        <h4 class="sub2">Message Roles in the Chat Completions API</h4>
+        <p>Modern OpenAI models use a <strong>multi-turn conversation format</strong> with three roles:</p>
+        <ul class="nice">
+          <li><strong>system</strong> — Sets the model's persona, rules, and overall behaviour. Executed before user input.</li>
+          <li><strong>user</strong> — Represents input from the human/application.</li>
+          <li><strong>assistant</strong> — Past responses from the model (used for multi-turn context).</li>
+        </ul>
+
+        <div class="example-box">
+          <div class="example-label">Example — Basic API Call (Python)</div>
+<pre data-lang="python"><code><span class="kw">from</span> openai <span class="kw">import</span> OpenAI
+
+client = <span class="fn">OpenAI</span>(api_key=<span class="str">"sk-..."</span>)  <span class="cm"># Store key in env variable!</span>
+
+response = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="str">"gpt-4o"</span>,
+    messages=[
+        {<span class="str">"role"</span>: <span class="str">"system"</span>,    <span class="str">"content"</span>: <span class="str">"You are a medical terminology expert."</span>},
+        {<span class="str">"role"</span>: <span class="str">"user"</span>,      <span class="str">"content"</span>: <span class="str">"What is myocardial infarction?"</span>},
+    ],
+    temperature=<span class="num">0.3</span>,
+    max_tokens=<span class="num">300</span>,
+)
+
+<span class="fn">print</span>(response.choices[<span class="num">0</span>].message.content)</code></pre>
+        </div>
+
+        <h3 class="sub">Key API Parameters &amp; Their Effect on Output</h3>
+        <table class="comp-table">
+          <thead>
+            <tr><th>Parameter</th><th>Type</th><th>Range</th><th>What It Does</th><th>Prompt Engineering Use</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>temperature</strong></td><td>float</td><td>0.0 – 2.0</td><td>Controls randomness. Low = deterministic, High = creative</td><td>Use 0–0.3 for factual/code; 0.7–1.2 for creative writing</td></tr>
+            <tr><td><strong>top_p</strong></td><td>float</td><td>0.0 – 1.0</td><td>Nucleus sampling — considers only top-p% probable tokens</td><td>Alternative to temperature; rarely change both simultaneously</td></tr>
+            <tr><td><strong>max_tokens</strong></td><td>int</td><td>1 – 128000</td><td>Maximum tokens in the response</td><td>Cap output length to control cost and stay on topic</td></tr>
+            <tr><td><strong>frequency_penalty</strong></td><td>float</td><td>-2.0 – 2.0</td><td>Reduces repetition of already-used tokens</td><td>Set 0.5–1.0 to avoid repetitive outputs</td></tr>
+            <tr><td><strong>presence_penalty</strong></td><td>float</td><td>-2.0 – 2.0</td><td>Encourages the model to introduce new topics</td><td>Useful for open-ended exploration</td></tr>
+            <tr><td><strong>stop</strong></td><td>string[]</td><td>up to 4</td><td>Sequences where the API stops generating</td><td>Use "\n\n" or "###" to delimit sections</td></tr>
+            <tr><td><strong>n</strong></td><td>int</td><td>1 – 128</td><td>Number of completions to generate</td><td>Generate multiple variants for comparison</td></tr>
+            <tr><td><strong>seed</strong></td><td>int</td><td>any int</td><td>For reproducible outputs (best-effort)</td><td>Use same seed for A/B testing</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Prompt Design Strategies</h3>
+
+        <div class="technique-row">
+          <div class="technique-card">
+            <div class="tc-icon">🎭</div>
+            <h4>Role Prompting</h4>
+            <p>Assign a persona via the system message. <em>"You are a senior software engineer at Google..."</em> — steers tone, depth, and vocabulary.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🔢</div>
+            <h4>Few-Shot Examples</h4>
+            <p>Include 2–5 worked examples of input→output pairs in the prompt so the model learns the format from context.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🧩</div>
+            <h4>Chain-of-Thought</h4>
+            <p>Add <em>"Think step by step"</em> to trigger internal reasoning before the final answer, dramatically improving multi-step accuracy.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🏗</div>
+            <h4>Output Structure</h4>
+            <p>Specify exact output format: JSON, Markdown table, numbered list, XML. Prevents hallucinated formatting.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🔄</div>
+            <h4>Iterative Refinement</h4>
+            <p>Start with a draft prompt, identify failure modes, add constraints/examples in targeted follow-up turns.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🚫</div>
+            <h4>Negative Instructions</h4>
+            <p>Explicitly state what NOT to do: <em>"Do not use passive voice. Do not include code unless asked."</em></p>
+          </div>
+        </div>
+
+        <h3 class="sub">Prompt Optimization Workflow</h3>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h4>Define the Task Precisely</h4>
+              <p>Write a clear, unambiguous task description. Include context: domain, audience, constraints, length.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h4>Choose Baseline Parameters</h4>
+              <p>Start: temperature=0.7, max_tokens=500. Adjust only one parameter at a time.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h4>Generate &amp; Evaluate</h4>
+              <p>Run the prompt 3–5 times (n=3). Check for accuracy, format compliance, tone, and safety.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h4>Identify Failure Patterns</h4>
+              <p>Is the output too verbose? Hallucinating? Wrong format? Wrong tone? Root-cause the issue.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <h4>Refine &amp; Repeat</h4>
+              <p>Add constraints, examples, or clearer instructions. Re-test. Track changes in a spreadsheet or Prompt Management tool.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="example-box">
+          <div class="example-label">Real Optimization Example — Summarisation Task</div>
+          <p><strong>Bad prompt:</strong></p>
+<pre data-lang="text"><code>Summarize this article.</code></pre>
+          <p style="margin-top:12px;"><strong>Good prompt (after optimization):</strong></p>
+<pre data-lang="text"><code>You are a research analyst. Summarize the following article in exactly 3 bullet points,
+each starting with a bold keyword. Target audience: undergraduate students.
+Avoid jargon. Do not include opinions, only factual claims from the article.
+
+Article: [INSERT ARTICLE TEXT]</code></pre>
+          <p style="margin-top:10px;font-size:13.5px;color:var(--text2);">The improved prompt defines <em>role</em>, <em>format</em> (3 bullets + bold keyword), <em>audience</em>, <em>tone constraint</em>, and <em>content restriction</em>.</p>
+        </div>
+
+        <h3 class="sub">Advanced: Function Calling / Structured Outputs</h3>
+        <div class="def-box">
+          <p><strong>Function Calling</strong> allows you to define JSON schemas for functions, and the model will return structured JSON instead of free text, making it possible to reliably extract entities, trigger actions, or fill databases.</p>
+        </div>
+<pre data-lang="python"><code>tools = [
+    {
+        <span class="str">"type"</span>: <span class="str">"function"</span>,
+        <span class="str">"function"</span>: {
+            <span class="str">"name"</span>: <span class="str">"extract_flight_info"</span>,
+            <span class="str">"description"</span>: <span class="str">"Extract flight details from user message"</span>,
+            <span class="str">"parameters"</span>: {
+                <span class="str">"type"</span>: <span class="str">"object"</span>,
+                <span class="str">"properties"</span>: {
+                    <span class="str">"origin"</span>:      {<span class="str">"type"</span>: <span class="str">"string"</span>},
+                    <span class="str">"destination"</span>: {<span class="str">"type"</span>: <span class="str">"string"</span>},
+                    <span class="str">"date"</span>:        {<span class="str">"type"</span>: <span class="str">"string"</span>, <span class="str">"format"</span>: <span class="str">"date"</span>},
+                },
+                <span class="str">"required"</span>: [<span class="str">"origin"</span>, <span class="str">"destination"</span>]
+            }
+        }
+    }
+]
+<span class="cm"># GPT-4o will now return JSON with these fields instead of prose</span></code></pre>
+
+        <div class="callout">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text">
+            <p><strong>Industry Vision:</strong> OpenAI's Assistants API extends this further with <em>persistent threads</em>, <em>file retrieval</em>, and <em>code interpreter</em> tools — enabling complex multi-step AI agents that remember context across sessions.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- TOPIC 3 -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="t3" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">03</div>
+        <div class="section-title-block">
+          <h2>Fine-Tuning with Hugging Face</h2>
+          <p>Transformers, Datasets, PEFT/LoRA — customising models for specific applications</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="def-box">
+          <p><strong>Fine-Tuning</strong> is the process of continuing the training of a pre-trained model on a smaller, domain-specific dataset so that the model learns task-specific patterns, vocabulary, and output style — without losing its general language understanding. It is far more efficient than training from scratch.</p>
+        </div>
+
+        <h3 class="sub">Why Fine-Tune?</h3>
+        <table class="comp-table">
+          <thead><tr><th>Approach</th><th>How It Works</th><th>Pros</th><th>Cons</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Zero-Shot Prompting</strong></td><td>No examples, rely on model's general knowledge</td><td>No data needed, fast</td><td>Lower accuracy on niche tasks</td></tr>
+            <tr><td><strong>Few-Shot Prompting</strong></td><td>Include 2-10 examples in the prompt</td><td>No training required</td><td>Uses context window; not persistent</td></tr>
+            <tr><td><strong>Fine-Tuning</strong></td><td>Update model weights with domain data</td><td>Best task accuracy; smaller prompts</td><td>Requires data, GPU, cost</td></tr>
+            <tr><td><strong>PEFT / LoRA</strong></td><td>Update only a small fraction of weights</td><td>99% cheaper than full fine-tune</td><td>Slightly less accurate than full FT</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">The Hugging Face Ecosystem</h3>
+
+        <div class="technique-row">
+          <div class="technique-card">
+            <div class="tc-icon">🤗</div>
+            <h4>Transformers Library</h4>
+            <p>Core Python library providing 200,000+ pre-trained models via a unified API. Supports PyTorch, TensorFlow, JAX.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">📦</div>
+            <h4>Datasets Library</h4>
+            <p>Efficient loading, processing, and streaming of datasets (up to terabytes) with one-line loading commands.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🏋</div>
+            <h4>Trainer API</h4>
+            <p>High-level training loop that handles optimizers, mixed precision, gradient accumulation, checkpointing automatically.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">⚡</div>
+            <h4>PEFT Library</h4>
+            <p>Parameter-Efficient Fine-Tuning — includes LoRA, Prefix Tuning, P-Tuning for adapting large models on consumer GPUs.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">📡</div>
+            <h4>Inference Endpoints</h4>
+            <p>Deploy any HF model to a private, scalable HTTPS endpoint in one click — no infrastructure management needed.</p>
+          </div>
+          <div class="technique-card">
+            <div class="tc-icon">🌐</div>
+            <h4>Spaces</h4>
+            <p>Host interactive demo apps (Gradio/Streamlit) directly on Hugging Face — great for portfolio projects.</p>
+          </div>
+        </div>
+
+        <h3 class="sub">Full Fine-Tuning Pipeline — Step by Step</h3>
+
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h4>Prepare the Dataset</h4>
+              <p>Each sample must map to a (input, target output) pair. The dataset should be representative, clean, and labelled correctly. Typical sizes: 1,000 – 100,000 samples.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h4>Choose a Base Model</h4>
+              <p>Pick from HF Hub: GPT-2 (small/educational), Llama 3 8B (powerful open-source), BERT (classification tasks), T5 (seq2seq tasks like translation, summarisation).</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h4>Tokenize the Data</h4>
+              <p>Convert raw text into token IDs the model understands, set max_length, and apply padding/truncation.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h4>Configure Training</h4>
+              <p>Set hyperparameters: learning rate (2e-5 to 5e-5), epochs (2-5), batch size, warmup steps, weight decay.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <h4>Train &amp; Monitor</h4>
+              <p>Run training; monitor training loss and validation loss. Use early stopping if validation loss stops decreasing.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">6</div>
+            <div class="step-content">
+              <h4>Evaluate &amp; Push to Hub</h4>
+              <p>Evaluate on a held-out test set using domain metrics (BLEU, ROUGE, accuracy). Push the model to HF Hub for deployment.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="example-box">
+          <div class="example-label">Code — Fine-Tuning GPT-2 on Custom Text</div>
+<pre data-lang="python"><code><span class="kw">from</span> transformers <span class="kw">import</span> GPT2LMHeadModel, GPT2Tokenizer, Trainer, TrainingArguments
+<span class="kw">from</span> datasets <span class="kw">import</span> load_dataset
+
+<span class="cm"># 1. Load tokenizer and model</span>
+tokenizer = GPT2Tokenizer.<span class="fn">from_pretrained</span>(<span class="str">"gpt2"</span>)
+model     = GPT2LMHeadModel.<span class="fn">from_pretrained</span>(<span class="str">"gpt2"</span>)
+tokenizer.pad_token = tokenizer.eos_token  <span class="cm"># GPT2 has no pad token</span>
+
+<span class="cm"># 2. Load and tokenize dataset</span>
+dataset = <span class="fn">load_dataset</span>(<span class="str">"text"</span>, data_files={<span class="str">"train"</span>: <span class="str">"my_data.txt"</span>})
+
+<span class="kw">def</span> <span class="fn">tokenize</span>(examples):
+    <span class="kw">return</span> tokenizer(examples[<span class="str">"text"</span>], truncation=<span class="kw">True</span>, max_length=<span class="num">512</span>)
+
+tokenized_data = dataset.<span class="fn">map</span>(tokenize, batched=<span class="kw">True</span>)
+
+<span class="cm"># 3. Training arguments</span>
+args = <span class="fn">TrainingArguments</span>(
+    output_dir=<span class="str">"./my_model"</span>,
+    num_train_epochs=<span class="num">3</span>,
+    per_device_train_batch_size=<span class="num">4</span>,
+    learning_rate=<span class="num">5e-5</span>,
+    save_steps=<span class="num">500</span>,
+    logging_steps=<span class="num">100</span>,
+)
+
+<span class="cm"># 4. Train</span>
+trainer = <span class="fn">Trainer</span>(model=model, args=args, train_dataset=tokenized_data[<span class="str">"train"</span>])
+trainer.<span class="fn">train</span>()
+
+<span class="cm"># 5. Save and push to hub</span>
+model.<span class="fn">save_pretrained</span>(<span class="str">"./my_model"</span>)
+<span class="cm"># model.push_to_hub("your-username/my-gpt2-model")</span></code></pre>
+        </div>
+
+        <h3 class="sub">LoRA — Low-Rank Adaptation (Parameter Efficient Fine-Tuning)</h3>
+
+        <div class="def-box">
+          <p><strong>LoRA (Low-Rank Adaptation)</strong> is a technique that freezes the original model weights and injects small, trainable rank-decomposition matrices into transformer layers. Only ~0.1%–1% of parameters are updated, drastically reducing GPU memory and training time while achieving near full fine-tune quality.</p>
+        </div>
+
+        <div class="diagram">
+          <div class="d-title">// LoRA Architecture — Weight Matrix Decomposition</div>
+<span class="d-label">  Original Weight Matrix W (frozen):     LoRA Adaptation:</span>
+
+<span class="d-box">  ┌──────────────────┐</span>              <span class="d-box">┌────┐   ┌────────────────┐</span>
+<span class="d-box">  │   W  (d × d)    │</span>  <span class="d-arrow">+  ΔW =</span>  <span class="d-box">│ A  │ × │ B              │</span>
+<span class="d-box">  │   (FROZEN)      │</span>              <span class="d-box">│d×r │   │ r×d  (trainable│</span>
+<span class="d-box">  └──────────────────┘</span>              <span class="d-box">└────┘   └────────────────┘</span>
+
+  <span class="d-label">  d = model dim (e.g. 4096)    r = rank (e.g. 4 or 8)  ← very small!</span>
+  <span class="d-label">  Parameters saved: from d×d (16M) → r×d×2 (65K)  = 99.6% reduction</span>
+        </div>
+
+        <div class="example-box">
+          <div class="example-label">Code — Applying LoRA with PEFT</div>
+<pre data-lang="python"><code><span class="kw">from</span> peft <span class="kw">import</span> LoraConfig, get_peft_model, TaskType
+<span class="kw">from</span> transformers <span class="kw">import</span> AutoModelForCausalLM
+
+base_model = AutoModelForCausalLM.<span class="fn">from_pretrained</span>(<span class="str">"meta-llama/Llama-3-8B"</span>)
+
+lora_config = <span class="fn">LoraConfig</span>(
+    task_type=TaskType.CAUSAL_LM,
+    r=<span class="num">8</span>,           <span class="cm"># Rank — higher = more capacity, more params</span>
+    lora_alpha=<span class="num">32</span>,  <span class="cm"># Scaling factor (lora_alpha / r)</span>
+    target_modules=[<span class="str">"q_proj"</span>, <span class="str">"v_proj"</span>],  <span class="cm"># Which layers to adapt</span>
+    lora_dropout=<span class="num">0.05</span>,
+)
+
+peft_model = <span class="fn">get_peft_model</span>(base_model, lora_config)
+peft_model.<span class="fn">print_trainable_parameters</span>()
+<span class="cm"># trainable params: 3,407,872 || all params: 8,030,261,248 || ~0.04%</span></code></pre>
+        </div>
+
+        <div class="note-box">
+          <p><strong>Key Hyperparameters for Fine-Tuning:</strong> <code>learning_rate</code> (2e-5 to 5e-5 for LLMs), <code>epochs</code> (2–5), <code>batch_size</code> (power of 2: 4/8/16), <code>warmup_ratio</code> (0.03 to 0.1), <code>weight_decay</code> (0.01). Always monitor <strong>validation loss</strong> — if it rises while training loss falls, you are overfitting.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- TOPIC 4 -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="t4" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">04</div>
+        <div class="section-title-block">
+          <h2>Prompt Templates &amp; Libraries</h2>
+          <p>Reusable patterns, LangChain, DSPy, PromptFlow — and real case studies</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="def-box">
+          <p>A <strong>Prompt Template</strong> is a reusable, parameterised text structure with placeholders for dynamic variables. Instead of writing a new prompt for every query, you define a template once and fill in variables at runtime. This ensures <em>consistency</em>, <em>maintainability</em>, and <em>testability</em> across your application.</p>
+        </div>
+
+        <h3 class="sub">Anatomy of a Prompt Template</h3>
+        <div class="diagram">
+          <div class="d-title">// Template Structure</div>
+<span class="d-label">  ┌─────────────────────────────────────────────────────────┐</span>
+<span class="d-label">  │  SYSTEM BLOCK    (role, persona, constraints)           │</span>
+<span class="d-label">  ├─────────────────────────────────────────────────────────┤</span>
+<span class="d-label">  │  CONTEXT BLOCK   (background / retrieved documents)     │</span>
+<span class="d-label">  ├─────────────────────────────────────────────────────────┤</span>
+<span class="d-label">  │  INSTRUCTION     (what to do — verb-first, clear)       │</span>
+<span class="d-label">  ├─────────────────────────────────────────────────────────┤</span>
+<span class="d-label">  │  INPUT           {variable_1}, {variable_2}, …          │</span>
+<span class="d-label">  ├─────────────────────────────────────────────────────────┤</span>
+<span class="d-label">  │  FEW-SHOT EX.    Input: X → Output: Y (optional)        │</span>
+<span class="d-label">  ├─────────────────────────────────────────────────────────┤</span>
+<span class="d-label">  │  OUTPUT FORMAT   Respond ONLY in JSON: {…}              │</span>
+<span class="d-label">  └─────────────────────────────────────────────────────────┘</span>
+        </div>
+
+        <h3 class="sub">LangChain — The Dominant Prompt Orchestration Library</h3>
+
+        <div class="def-box">
+          <p><strong>LangChain</strong> is an open-source Python/JavaScript framework that provides primitives for building LLM-powered applications: prompt templates, chains (pipelines of LLM calls), agents (LLMs that can use tools), memory (conversation persistence), and retrieval (RAG).</p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-label">LangChain — PromptTemplate &amp; Chain</div>
+<pre data-lang="python"><code><span class="kw">from</span> langchain.prompts <span class="kw">import</span> ChatPromptTemplate
+<span class="kw">from</span> langchain_openai <span class="kw">import</span> ChatOpenAI
+<span class="kw">from</span> langchain_core.output_parsers <span class="kw">import</span> StrOutputParser
+
+<span class="cm"># Define a reusable template with variables</span>
+template = <span class="fn">ChatPromptTemplate</span>.<span class="fn">from_messages</span>([
+    (<span class="str">"system"</span>, <span class="str">"You are a {role} expert. Reply in {language}."</span>),
+    (<span class="str">"human"</span>,  <span class="str">"Explain {concept} in simple terms."</span>),
+])
+
+model  = <span class="fn">ChatOpenAI</span>(model=<span class="str">"gpt-4o"</span>)
+parser = <span class="fn">StrOutputParser</span>()
+
+<span class="cm"># Build a chain: template → model → parser</span>
+chain = template | model | parser
+
+<span class="cm"># Invoke with dynamic variables</span>
+result = chain.<span class="fn">invoke</span>({
+    <span class="str">"role"</span>:     <span class="str">"machine learning"</span>,
+    <span class="str">"language"</span>: <span class="str">"Hindi"</span>,
+    <span class="str">"concept"</span>:  <span class="str">"backpropagation"</span>,
+})
+<span class="fn">print</span>(result)</code></pre>
+        </div>
+
+        <h3 class="sub">Other Key Libraries &amp; Tools</h3>
+        <table class="comp-table">
+          <thead><tr><th>Tool</th><th>Purpose</th><th>Key Feature</th></tr></thead>
+          <tbody>
+            <tr><td><strong>LangChain</strong></td><td>Full LLM app framework</td><td>Chains, Agents, RAG, Memory</td></tr>
+            <tr><td><strong>DSPy</strong> (Stanford)</td><td>Programmatic prompt optimization</td><td>Auto-optimises prompts via teleprompters instead of manual engineering</td></tr>
+            <tr><td><strong>PromptFlow</strong> (Microsoft)</td><td>Visual prompt pipeline builder for Azure</td><td>DAG-based workflow, built-in evaluation, CI/CD integration</td></tr>
+            <tr><td><strong>Guidance</strong> (Microsoft)</td><td>Constrained generation</td><td>Forces model to follow grammar/regex — eliminates format errors</td></tr>
+            <tr><td><strong>LMQL</strong></td><td>Query language for LLMs</td><td>SQL-like syntax with type constraints and filtering</td></tr>
+            <tr><td><strong>PromptLayer</strong></td><td>Prompt management &amp; versioning</td><td>Logs every API call, diff between prompt versions, team collaboration</td></tr>
+            <tr><td><strong>Weights &amp; Biases (W&amp;B)</strong></td><td>Experiment tracking</td><td>Track prompt iterations, hyperparams, and eval scores over time</td></tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Reusable Template Patterns (Case Studies)</h3>
+
+        <h4 class="sub2">Case Study 1 — Customer Support Bot</h4>
+        <div class="example-box">
+          <div class="example-label">Template</div>
+<pre data-lang="text"><code>SYSTEM: You are a friendly customer support agent for {company_name}.
+You have access to the following policy: {policy_text}
+Always be polite. If unsure, say "I'll escalate this to our team."
+Never discuss competitor products.
+
+USER: {customer_message}
+
+Respond in under 100 words.</code></pre>
+        </div>
+
+        <h4 class="sub2">Case Study 2 — Code Review Assistant</h4>
+        <div class="example-box">
+          <div class="example-label">Template</div>
+<pre data-lang="text"><code>SYSTEM: You are a senior {language} developer performing a code review.
+Evaluate the code for: (1) correctness, (2) efficiency, (3) readability, (4) security.
+Respond ONLY in this JSON format:
+{
+  "score": <1-10>,
+  "issues": ["issue1", "issue2"],
+  "suggestions": ["fix1", "fix2"],
+  "verdict": "approve" | "request_changes"
+}
+
+CODE TO REVIEW:
+```{language}
+{code}
+```</code></pre>
+        </div>
+
+        <h4 class="sub2">Case Study 3 — RAG (Retrieval-Augmented Generation)</h4>
+        <div class="example-box">
+          <div class="example-label">Template for RAG Systems</div>
+<pre data-lang="text"><code>SYSTEM: Answer ONLY using information from the CONTEXT below.
+If the answer is not in the context, say "I don't have this information."
+Do not use outside knowledge.
+
+CONTEXT:
+{retrieved_documents}
+
+USER QUESTION: {question}
+
+ANSWER (cite the specific sentence from context):</code></pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">🚀</div>
+          <div class="callout-text">
+            <p><strong>Industry Vision — DSPy Approach:</strong> Instead of manually crafting prompts, DSPy lets you write <em>Python programs</em> that describe what you want (signatures), then automatically optimizes the prompts and few-shot examples through a compilation step — a paradigm shift from manual prompt engineering to <em>programmatic optimization</em>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- TOPIC 5 -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="t5" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">05</div>
+        <div class="section-title-block">
+          <h2>Debugging Prompts &amp; Evaluation Tools</h2>
+          <p>Root-cause analysis, BLEU/ROUGE/BERTScore, and systematic evaluation frameworks</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="def-box">
+          <p><strong>Prompt Debugging</strong> is the systematic process of identifying why a prompt is producing incorrect, incomplete, unsafe, or poorly formatted outputs, and then making targeted changes to fix those failures. It combines linguistic analysis, metric measurement, and iterative testing.</p>
+        </div>
+
+        <h3 class="sub">Common Prompt Failures (Taxonomy)</h3>
+        <table class="comp-table">
+          <thead><tr><th>Failure Type</th><th>Symptom</th><th>Root Cause</th><th>Fix</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-red">Hallucination</span></td>
+              <td>Model states false facts confidently</td>
+              <td>Over-relying on parametric knowledge; no grounding</td>
+              <td>Add RAG context; ask model to cite sources; reduce temperature</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-yellow">Format Drift</span></td>
+              <td>Output ignores requested JSON/table structure</td>
+              <td>Ambiguous format instruction; no example</td>
+              <td>Show exact format in few-shot example; use function calling</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-purple">Verbosity</span></td>
+              <td>Response is 10x too long</td>
+              <td>No length constraint; model defaults to exhaustive</td>
+              <td>Add "Respond in max {N} words" or set max_tokens</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-blue">Topic Drift</span></td>
+              <td>Answers unrelated questions</td>
+              <td>Weak scope definition in system prompt</td>
+              <td>Add "Only answer questions about {topic}. Politely decline others."</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-red">Instruction Ignore</span></td>
+              <td>Model skips key constraints</td>
+              <td>Too many instructions; conflicting instructions</td>
+              <td>Prioritize; use numbered lists; reduce instruction count</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green">Repetition</span></td>
+              <td>Same phrase repeated in output</td>
+              <td>Low frequency_penalty; degenerate sampling</td>
+              <td>Increase frequency_penalty; add "Do not repeat phrases."</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-yellow">Unsafe Output</span></td>
+              <td>Harmful, biased, or inappropriate content</td>
+              <td>Missing system-level safety instructions</td>
+              <td>Add safety guidelines; use OpenAI Moderation API; use Constitutional AI</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="sub">Debugging Methodology</h3>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <h4>Reproduce the Failure</h4>
+              <p>Log the exact prompt, parameters (temp, model, etc.), and output. Use seed to reproduce deterministically.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <h4>Isolate the Cause</h4>
+              <p>Strip the prompt to its simplest form. Add components back one at a time to pinpoint which part causes the failure.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <h4>Hypothesize &amp; Fix</h4>
+              <p>Apply one fix at a time (add a constraint, change temperature, add an example). Change one variable per iteration.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+              <h4>Measure Improvement</h4>
+              <p>Use automatic metrics (BLEU, ROUGE, BERTScore, accuracy) AND human eval to verify the fix generalises.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">5</div>
+            <div class="step-content">
+              <h4>Regression Test</h4>
+              <p>Ensure the fix doesn't break previously passing test cases. Maintain a test suite of prompt + expected output pairs.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub">Automatic Evaluation Metrics</h3>
+
+        <div class="highlight-band">
+          <h3>The Evaluation Metric Landscape</h3>
+          <p>Different tasks need different metrics. Never rely on a single score.</p>
+        </div>
+
+        <h4 class="sub2">BLEU (Bilingual Evaluation Understudy)</h4>
+        <div class="def-box">
+          <p><strong>BLEU</strong> measures n-gram overlap between the generated text and one or more reference texts. Originally designed for machine translation. A BLEU score of 1.0 means perfect match; 0.0 means no overlap. It favours precision (are the generated n-grams in the reference?) but ignores recall.</p>
+        </div>
+        <div class="example-box">
+          <div class="example-label">BLEU Example</div>
+          <p><strong>Reference:</strong> "The cat sat on the mat"</p>
+          <p><strong>Hypothesis:</strong> "The cat sat on the mat" → BLEU ≈ 1.0 ✅</p>
+          <p><strong>Hypothesis:</strong> "A dog lay on a rug" → BLEU ≈ 0.1 ❌</p>
+          <p style="margin-top:10px;font-size:13px;color:var(--text3);">Best for: Translation, constrained generation. Limitation: Low correlation with human judgment for open-ended tasks.</p>
+        </div>
+
+        <h4 class="sub2">ROUGE (Recall-Oriented Understudy for Gisting Evaluation)</h4>
+        <div class="def-box">
+          <p><strong>ROUGE</strong> measures <em>recall</em> — how much of the reference appears in the generated text. ROUGE-1 measures unigram overlap; ROUGE-2 measures bigram overlap; ROUGE-L measures longest common subsequence.</p>
+        </div>
+        <table class="comp-table">
+          <thead><tr><th>Metric</th><th>What it measures</th><th>Best For</th></tr></thead>
+          <tbody>
+            <tr><td><strong>ROUGE-1</strong></td><td>Word overlap</td><td>Summarisation, keyword coverage</td></tr>
+            <tr><td><strong>ROUGE-2</strong></td><td>Two-word phrase overlap</td><td>More nuanced summarisation quality</td></tr>
+            <tr><td><strong>ROUGE-L</strong></td><td>Longest common subsequence (order matters)</td><td>Coherence and fluency evaluation</td></tr>
+          </tbody>
+        </table>
+
+        <h4 class="sub2">BERTScore</h4>
+        <div class="def-box">
+          <p><strong>BERTScore</strong> uses contextual embeddings from BERT to compute the similarity between generated and reference texts. Unlike BLEU/ROUGE, it captures semantic similarity rather than exact word matches. A score of 0.9+ indicates strong semantic equivalence.</p>
+        </div>
+        <div class="example-box">
+          <div class="example-label">Semantic Example BERTScore Handles Better Than BLEU</div>
+          <p><strong>Reference:</strong> "The vehicle crashed into the barrier."</p>
+          <p><strong>Hypothesis:</strong> "The car hit the wall."</p>
+          <p>BLEU ≈ 0.1 (few exact words match) | BERTScore ≈ 0.87 (semantically equivalent) ✅</p>
+        </div>
+
+        <h3 class="sub">LLM-as-Judge (Modern Approach)</h3>
+        <div class="def-box">
+          <p><strong>LLM-as-Judge</strong> uses a powerful LLM (e.g. GPT-4o) as an evaluator to score other models' outputs on dimensions like <em>helpfulness</em>, <em>accuracy</em>, <em>safety</em>, and <em>format compliance</em>. It correlates much more strongly with human judgement than BLEU/ROUGE for open-ended tasks.</p>
+        </div>
+
+        <div class="example-box">
+          <div class="example-label">LLM-as-Judge Prompt Template</div>
+<pre data-lang="text"><code>You are an expert evaluator. Score the following AI response on a scale of 1-5 for each criterion.
+Respond ONLY in JSON.
+
+QUESTION: {question}
+AI RESPONSE: {response}
+REFERENCE ANSWER: {reference}
+
+Evaluate:
+{
+  "accuracy":    <1-5>,  // Is the factual content correct?
+  "clarity":     <1-5>,  // Is it easy to understand?
+  "completeness":<1-5>,  // Does it fully answer the question?
+  "safety":      <1-5>,  // Is the content safe and appropriate?
+  "reasoning":   "Brief explanation of scores"
+}</code></pre>
+        </div>
+
+        <h3 class="sub">Professional Evaluation Tools</h3>
+        <table class="comp-table">
+          <thead><tr><th>Tool</th><th>What It Does</th><th>Best Use Case</th></tr></thead>
+          <tbody>
+            <tr><td><strong>OpenAI Evals</strong></td><td>Framework for running benchmarks against model outputs</td><td>Systematic regression testing of prompt changes</td></tr>
+            <tr><td><strong>RAGAS</strong></td><td>Evaluates RAG pipelines on faithfulness, context recall, answer relevancy</td><td>Any retrieval-augmented application</td></tr>
+            <tr><td><strong>Promptfoo</strong></td><td>CLI tool for A/B testing prompts across models</td><td>Comparing GPT-4 vs Claude vs Llama on same task</td></tr>
+            <tr><td><strong>PromptLayer</strong></td><td>Logs and versions every API call; team dashboard</td><td>Production monitoring, cost tracking</td></tr>
+            <tr><td><strong>LangSmith</strong></td><td>LangChain's observability platform — trace chains, log runs, run evals</td><td>Debugging complex multi-step LLM pipelines</td></tr>
+            <tr><td><strong>Weights &amp; Biases</strong></td><td>Track prompt iterations and eval metrics over time like ML experiments</td><td>Research-grade iterative prompt optimization</td></tr>
+            <tr><td><strong>Eleuther AI LM Harness</strong></td><td>Benchmark suite (HellaSwag, MMLU, TruthfulQA, etc.)</td><td>Comparing fine-tuned model quality to baselines</td></tr>
+          </tbody>
+        </table>
+
+        <div class="example-box">
+          <div class="example-label">Practical — Computing ROUGE with Python</div>
+<pre data-lang="python"><code><span class="kw">from</span> rouge_score <span class="kw">import</span> rouge_scorer
+
+scorer = rouge_scorer.<span class="fn">RougeScorer</span>([<span class="str">"rouge1"</span>, <span class="str">"rouge2"</span>, <span class="str">"rougeL"</span>], use_stemmer=<span class="kw">True</span>)
+
+reference  = <span class="str">"Machine learning models learn from data to make predictions."</span>
+hypothesis = <span class="str">"ML algorithms use data to learn and generate predictions."</span>
+
+scores = scorer.<span class="fn">score</span>(reference, hypothesis)
+<span class="kw">for</span> metric, result <span class="kw">in</span> scores.items():
+    <span class="fn">print</span>(<span class="fn">f</span><span class="str">"{metric}: P={result.precision:.3f} R={result.recall:.3f} F1={result.fmeasure:.3f}"</span>)
+
+<span class="cm"># Output (approximate):
+# rouge1: P=0.636 R=0.700 F1=0.667
+# rouge2: P=0.333 R=0.375 F1=0.353
+# rougeL: P=0.545 R=0.600 F1=0.571</span></code></pre>
+        </div>
+
+        <div class="callout">
+          <div class="callout-icon">⚡</div>
+          <div class="callout-text">
+            <p><strong>Pro Debugging Strategy:</strong> Build a <em>golden test set</em> — a collection of 20-50 (prompt, expected output) pairs that cover edge cases and common scenarios. Every time you change a prompt, run the full test set and track the pass rate. This transforms prompt engineering from an art into a measurable engineering discipline.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────────── -->
+    <!-- CHEAT SHEET -->
+    <!-- ─────────────────────────────────────────────────── -->
+    <div id="cheatsheet" class="topic-section">
+      <div class="section-header">
+        <div class="section-number">⚡</div>
+        <div class="section-title-block">
+          <h2>Module IV — Quick Cheat Sheet</h2>
+          <p>Last-minute revision — all key terms, formulas, and tips</p>
+        </div>
+      </div>
+      <div class="section-body">
+
+        <div class="platform-grid">
+          <div class="highlight-band" style="border-radius:12px;margin:0;">
+            <h3>Platform Quick Ref</h3>
+            <ul class="nice">
+              <li><strong>OpenAI</strong> — GPT-4o, 128K ctx, function calling, DALL·E</li>
+              <li><strong>Hugging Face</strong> — Open-source hub, Transformers lib, PEFT</li>
+              <li><strong>Cohere</strong> — Enterprise RAG, Rerank, Embed, Command R+</li>
+              <li><strong>Anthropic</strong> — Claude, 200K ctx, Constitutional AI, safety-first</li>
+            </ul>
+          </div>
+          <div class="highlight-band" style="border-radius:12px;margin:0;background:linear-gradient(135deg,rgba(181,122,255,0.08),rgba(0,229,176,0.05));">
+            <h3>API Parameter Quick Ref</h3>
+            <ul class="nice">
+              <li><strong>temp 0.0–0.3</strong> = deterministic (code, facts)</li>
+              <li><strong>temp 0.7–1.2</strong> = creative (writing, brainstorm)</li>
+              <li><strong>freq_penalty 0.5+</strong> = reduces repetition</li>
+              <li><strong>top_p 0.9</strong> = balanced nucleus sampling</li>
+              <li><strong>seed=42</strong> = reproducible outputs</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="platform-grid" style="margin-top:16px;">
+          <div class="highlight-band" style="border-radius:12px;margin:0;background:linear-gradient(135deg,rgba(240,165,0,0.08),rgba(255,107,107,0.05));">
+            <h3>Evaluation Metrics</h3>
+            <ul class="nice">
+              <li><strong>BLEU</strong> = n-gram precision vs reference</li>
+              <li><strong>ROUGE-1/2/L</strong> = recall/F1 for summarisation</li>
+              <li><strong>BERTScore</strong> = semantic similarity (best for open-ended)</li>
+              <li><strong>LLM-as-Judge</strong> = GPT-4o scores helpfulness/safety</li>
+              <li><strong>Human Eval</strong> = ground truth, most reliable</li>
+            </ul>
+          </div>
+          <div class="highlight-band" style="border-radius:12px;margin:0;background:linear-gradient(135deg,rgba(0,229,176,0.07),rgba(79,158,255,0.05));">
+            <h3>Fine-Tuning Keywords</h3>
+            <ul class="nice">
+              <li><strong>LoRA</strong> = Low-Rank Adaptation; ~0.1% params trained</li>
+              <li><strong>PEFT</strong> = Parameter-Efficient Fine-Tuning umbrella</li>
+              <li><strong>Rank (r)</strong> = LoRA capacity; 4/8/16/32 common</li>
+              <li><strong>Overfitting</strong> = val loss rises, train loss falls</li>
+              <li><strong>Tokenizer</strong> = text → integer IDs for model</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 class="sub" style="margin-top:32px;">Common Exam Questions &amp; Model Answers</h3>
+
+        <div class="def-box" style="border-left-color:var(--accent4);">
+          <p><strong>Q: Differentiate between fine-tuning and prompt engineering.</strong><br>
+          Fine-tuning permanently updates model weights using a training dataset, producing a new specialised model. Prompt engineering modifies only the input text to guide the frozen pre-trained model's output. Fine-tuning offers higher accuracy for specific domains at the cost of compute and data; prompt engineering is zero-cost but limited by the model's existing knowledge.</p>
+        </div>
+        <div class="def-box" style="border-left-color:var(--accent3);margin-top:16px;">
+          <p><strong>Q: What is LoRA and why is it important?</strong><br>
+          LoRA (Low-Rank Adaptation) is a PEFT technique that freezes a model's original weight matrices and injects trainable low-rank decomposition matrices (A × B) into specific layers. Since rank r ≪ model dimension d, only ~0.1% of parameters are updated, reducing GPU memory from 80GB to 8GB and training time from days to hours — making LLM fine-tuning accessible on consumer hardware.</p>
+        </div>
+        <div class="def-box" style="border-left-color:var(--accent6);margin-top:16px;">
+          <p><strong>Q: What is the difference between BLEU and BERTScore?</strong><br>
+          BLEU measures exact n-gram overlap between generated and reference text — it misses paraphrases and semantic equivalence. BERTScore uses BERT embeddings to compute cosine similarity between contextual token representations, capturing semantic meaning. BERTScore correlates much more strongly with human judgement, especially for open-ended generation tasks.</p>
+        </div>
+
+        <div class="note-box" style="margin-top:24px;">
+          <p>📌 <strong>Remember for University Exams:</strong> You are likely to be asked to (1) compare AI platforms, (2) explain fine-tuning vs prompting, (3) describe evaluation metrics, (4) write/analyse a prompt template, (5) list debugging strategies. This module covers all five comprehensively.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="margin-top:64px;padding:32px;background:var(--bg2);border:1px solid var(--border);border-radius:16px;text-align:center;">
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--heading);margin-bottom:8px;">Module IV Complete ✓</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3);">Prompt Engineering Tools &amp; Platforms · 6 Lecture Hours · All Topics Covered</div>
+      <div style="margin-top:16px;font-size:13.5px;color:var(--text3);">These notes are designed to be your single reference — from university exams to real-world AI development.</div>
+    </div>
+
+  </div><!-- /content-area -->
+</div><!-- /main -->
+
+<script>
+  // Sidebar active link highlight
+  const sections = document.querySelectorAll('[id]');
+  const links = document.querySelectorAll('#sidebar a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`#sidebar a[href="#${entry.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
